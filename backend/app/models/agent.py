@@ -14,3 +14,14 @@ class Agent(IdMixin, TimestampMixin, Base):
     prompt: Mapped[str] = mapped_column(Text)
     spec: Mapped[dict[str, Any]] = mapped_column(JSONType)
     layout: Mapped[dict[str, Any]] = mapped_column(JSONType, default=dict)
+
+    @property
+    def subagent_count(self) -> int:
+        return len(self.spec.get("subagents", []))
+
+    @property
+    def tool_count(self) -> int:
+        tools = set(self.spec.get("tools", []))
+        for sub in self.spec.get("subagents", []):
+            tools.update(sub.get("tools", []))
+        return len(tools)

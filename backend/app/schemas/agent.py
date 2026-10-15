@@ -33,6 +33,8 @@ class AgentSummary(BaseModel):
     id: UUID
     name: str
     description: str
+    subagent_count: int
+    tool_count: int
     updated_at: datetime
 
 
