@@ -1,0 +1,80 @@
+# Deepagents builder
+
+Describe an agent in plain language, get a [deepagents](https://github.com/langchain-ai/deepagents) flow drawn on a canvas, edit it by hand or by asking, and run it with a live notebook of what each agent and tool is doing.
+
+```
+prompt --> AgentArchitect (LLM, structured output) --> AgentSpec --> Postgres
+                                                          |
+             canvas (React Flow) <-- edit / ask for changes
+                                                          |
+             run --> AgentRuntime: AgentSpec -> create_deep_agent() --> SSE events --> notebook + node highlights
+```
+
+`AgentSpec` (`backend/app/schemas/agent_spec.py`) is the single contract: the architect produces it, the canvas edits it, the runtime executes it.
+
+## Layout
+
+- `backend/` FastAPI, SQLAlchemy async, Alembic, deepagents 0.7
+  - `app/services/builder/architect.py` prompt to `AgentSpec`, and revisions
+  - `app/services/builder/runtime.py` `AgentSpec` to a deep agent, streams events
+  - `app/services/builder/events.py` LangGraph `updates` chunks to canvas events
+  - `app/services/builder/tools.py` built in tool catalog
+- `frontend/` Next.js 15, React Flow 12
+
+## Run locally
+
+Needs Postgres and the values in `backend/.env` (see `backend/.env.example`). From Git Bash or any bash:
+
+```
+./run.sh          # set up what is missing, migrate, start backend and frontend, ctrl+c stops both
+./run.sh setup    # venv, dependencies and migrations only
+./run.sh be       # backend only
+./run.sh fe       # frontend only
+./run.sh test     # pytest, mypy, tsc and lint
+```
+
+Ports default to 8000 and 3000, override with `BE_PORT=8001 FE_PORT=3001 ./run.sh`.
+
+Or by hand, backend:
+
+```
+cd backend
+uv venv --python 3.12 .venv
+uv pip install --python .venv -e ".[dev]"
+.venv/Scripts/python -m alembic upgrade head
+.venv/Scripts/python -m uvicorn app.main:app --port 8000 --reload
+```
+
+Frontend:
+
+```
+cd frontend
+npm install
+npm run dev
+```
+
+Open http://localhost:3000. Set `NEXT_PUBLIC_API_URL` if the API is not on `http://localhost:8000`.
+
+## API
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/api/v1/tools` | tool catalog |
+| GET, POST | `/api/v1/agents` | list, draft from a prompt |
+| GET, PUT, DELETE | `/api/v1/agents/{id}` | read, save spec and layout, delete |
+| POST | `/api/v1/agents/{id}/revisions` | change the spec by prompt |
+| POST | `/api/v1/agents/{id}/runs` | run, streams `text/event-stream` |
+
+## Checks
+
+```
+cd backend && .venv/Scripts/python -m pytest && .venv/Scripts/python -m mypy app
+cd frontend && npx tsc --noEmit && npm run lint
+```
+
+## Notes
+
+- The LLM endpoint is Azure Foundry `/openai/v1`, which speaks the plain OpenAI protocol, so it is used through `ChatOpenAI(base_url=...)`, not `AzureChatOpenAI`.
+- deepagents 0.7 no longer adds a todo list by default; `planning: true` adds `TodoListMiddleware`.
+- Conversation threads live in an in-memory checkpointer, so they reset when the API restarts.
+- New tools go in `tools.py` and `BUILTIN_TOOLS`; the architect and the canvas pick them up from the catalog.
