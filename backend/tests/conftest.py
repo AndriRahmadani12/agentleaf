@@ -1,0 +1,97 @@
+from collections.abc import AsyncIterator
+from typing import Any
+
+import pytest
+from httpx import ASGITransport, AsyncClient
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.pool import StaticPool
+
+from app.api.deps import get_architect, get_runtime
+from app.infrastructures.database import get_session
+from app.main import create_app
+from app.models import Base
+from app.repositories.agent import AgentRepository
+from app.schemas.agent_spec import AgentSpec
+from app.schemas.run import RunEvent
+from app.services.agent import AgentService
+from app.services.builder import ToolRegistry
+
+
+def make_spec(**overrides: Any) -> AgentSpec:
+    data: dict[str, Any] = {
+        "name": "Researcher",
+        "description": "Finds facts.",
+        "instructions": "Research the question and answer with sources.",
+        "tools": ["current_time"],
+        "subagents": [
+            {
+                "name": "fact-finder",
+                "description": "Delegate fact lookups here.",
+                "instructions": "Search and report facts.",
+                "tools": ["wikipedia_search"],
+            }
+        ],
+        "planning": True,
+    }
+    return AgentSpec.model_validate(data | overrides)
+
+
+class FakeArchitect:
+    def __init__(self) -> None:
+        self.requests: list[str] = []
+
+    async def design(self, prompt: str) -> AgentSpec:
+        self.requests.append(prompt)
+        return make_spec()
+
+    async def revise(self, spec: AgentSpec, request: str) -> AgentSpec:
+        self.requests.append(request)
+        return spec.model_copy(update={"name": "Revised"})
+
+
+class FakeRuntime:
+    async def stream(
+        self, spec: AgentSpec, message: str, thread_id: str | None = None
+    ) -> AsyncIterator[RunEvent]:
+        yield RunEvent(type="answer", content=f"{spec.name}: {message}")
+        yield RunEvent(type="done")
+
+
+@pytest.fixture
+def spec() -> AgentSpec:
+    return make_spec()
+
+
+@pytest.fixture
+def registry() -> ToolRegistry:
+    return ToolRegistry()
+
+
+@pytest.fixture
+def architect() -> FakeArchitect:
+    return FakeArchitect()
+
+
+@pytest.fixture
+async def session() -> AsyncIterator[AsyncSession]:
+    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool)
+    async with engine.begin() as connection:
+        await connection.run_sync(Base.metadata.create_all)
+    async with async_sessionmaker(engine, expire_on_commit=False)() as db_session:
+        yield db_session
+    await engine.dispose()
+
+
+@pytest.fixture
+def agent_service(session: AsyncSession, architect: FakeArchitect, registry: ToolRegistry) -> AgentService:
+    return AgentService(session, AgentRepository(session), architect, registry)  # type: ignore[arg-type]
+
+
+@pytest.fixture
+async def client(session: AsyncSession, architect: FakeArchitect) -> AsyncIterator[AsyncClient]:
+    app = create_app()
+    app.dependency_overrides[get_session] = lambda: session
+    app.dependency_overrides[get_architect] = lambda: architect
+    app.dependency_overrides[get_runtime] = FakeRuntime
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as http:
+        yield http
