@@ -36,6 +36,7 @@ export function ProviderDrawer({ provider, onAddModel, onRemoveModel, onDisconne
       <div className="modal-body">
         <p className="agent-meta">
           {provider.base_url && <span className="mcp-url">{provider.base_url}</span>}
+          {provider.api_version && <span>API version {provider.api_version}</span>}
           <span>{provider.has_key ? "Uses an API key" : "No API key"}</span>
         </p>
         <div className="panel-actions">

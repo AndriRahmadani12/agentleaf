@@ -67,8 +67,9 @@ export interface McpServer {
 export interface ModelProviderDraft {
   name: string;
   /** The protocol it speaks. */
-  kind: "openai" | "anthropic" | "google";
+  kind: "openai" | "azure" | "anthropic" | "google";
   base_url?: string;
+  api_version?: string;
   api_key?: string;
 }
 
@@ -77,6 +78,8 @@ export interface ModelProvider {
   name: string;
   kind: ModelProviderDraft["kind"];
   base_url: string | null;
+  /** Azure only, null there means its versionless API. */
+  api_version: string | null;
   has_key: boolean;
   models: string[];
   updated_at: string;

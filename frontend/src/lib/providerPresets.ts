@@ -5,6 +5,8 @@ export interface ProviderPreset extends Omit<ModelProviderDraft, "api_key"> {
   text: string;
   /** Where to get an API key, left out when the provider needs none. */
   keyUrl?: string;
+  /** The URL differs per user, so the dialog asks for it. */
+  asksUrl?: boolean;
 }
 
 export const PROVIDER_PRESETS: ProviderPreset[] = [
@@ -15,6 +17,14 @@ export const PROVIDER_PRESETS: ProviderPreset[] = [
     kind: "openai",
     base_url: "https://api.openai.com/v1",
     keyUrl: "https://platform.openai.com/api-keys",
+  },
+  {
+    title: "Azure OpenAI",
+    text: "The models deployed in your own Azure resource.",
+    name: "azure",
+    kind: "azure",
+    keyUrl: "https://ai.azure.com",
+    asksUrl: true,
   },
   {
     title: "Anthropic",
@@ -68,6 +78,7 @@ export const PROVIDER_PRESETS: ProviderPreset[] = [
     name: "ollama",
     kind: "openai",
     base_url: "http://localhost:11434/v1",
+    asksUrl: true,
   },
 ];
 
