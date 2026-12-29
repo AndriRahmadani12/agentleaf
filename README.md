@@ -71,14 +71,17 @@ With the manual commands the app is on http://localhost:3000; set `NEXT_PUBLIC_A
 
 | Method | Path | Purpose |
 |---|---|---|
-| GET | `/api/v1/tools` | tool catalog |
+| GET | `/api/v1/tools` | tool catalog, built in and MCP |
+| GET, POST | `/api/v1/mcp-servers` | list, connect an MCP server |
+| POST | `/api/v1/mcp-servers/{id}/refresh` | read its tools again |
+| DELETE | `/api/v1/mcp-servers/{id}` | remove it |
 | GET, POST | `/api/v1/agents` | list, draft from a prompt |
 | GET, PUT, DELETE | `/api/v1/agents/{id}` | read, save spec and layout, delete |
 | POST | `/api/v1/agents/{id}/revisions` | change the spec by prompt |
 | POST | `/api/v1/agents/{id}/runs` | run, streams `text/event-stream` |
 | GET | `/api/v1/agents/{id}/documents` | documents the agent saved |
 | GET | `/api/v1/documents/{id}` | read a document |
-| GET | `/api/v1/documents/{id}/download` | download it as Markdown |
+| GET | `/api/v1/documents/{id}/download` | download it as Markdown or Excel |
 
 ## Checks
 
@@ -92,6 +95,10 @@ cd frontend && npx tsc --noEmit && npm run lint
 - The LLM endpoint is Azure Foundry `/openai/v1`, which speaks the plain OpenAI protocol, so it is used through `ChatOpenAI(base_url=...)`, not `AzureChatOpenAI`.
 - deepagents 0.7 no longer adds a todo list by default; `planning: true` adds `TodoListMiddleware`.
 - Conversation threads live in an in-memory checkpointer, so they reset when the API restarts.
+- MCP servers are added on the Catalog page by URL (streamable HTTP). Their tool definitions are cached in Postgres and named `server__tool`; each call opens its own connection. Local `stdio` servers are not supported, since they would let anyone who reaches the API run commands on the host.
+- MCP access tokens are stored unencrypted in Postgres. The API never returns them.
+- `web_search` uses the `ddgs` package, which needs no API key but reads public search pages, so it can be rate limited.
+- `write_spreadsheet` stores its sheets as JSON in `documents`; the `.xlsx` is built on download and every text cell stays text, never a formula.
 - New tools go in `tools.py` and `BUILTIN_TOOLS`; the architect and the canvas pick them up from the catalog.
 - `write_document` (`app/services/builder/document_tool.py`) saves Markdown deliverables to Postgres, per agent and conversation; the same title in the same conversation replaces the earlier version. Files from deepagents' own `write_file` stay private to the run, so when a subagent owns `write_document` the main agent does not get `write_file` at all (`HideToolsMiddleware`), otherwise it tends to save a second copy into `/tmp` and point the user at it.
 - `run.sh` starts uvicorn with `--timeout-graceful-shutdown 5`: on Windows a reload otherwise hangs while a run is streaming, and the old code keeps serving.
