@@ -234,6 +234,11 @@ mark {
   align-items: flex-start;
 }
 
+.check > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .check input {
   margin-top: 4px;
   accent-color: var(--ink);
@@ -638,6 +643,10 @@ mark {
   border-bottom-color: var(--ink);
 }
 
+.panel > * {
+  min-width: 0;
+}
+
 .panel {
   overflow-y: auto;
   padding: 20px 16px 32px;
@@ -717,13 +726,46 @@ mark {
   overflow: hidden;
 }
 
-.edge-delegate path {
-  stroke: var(--ink);
-  stroke-width: 1.5;
+.limb,
+.leaflet {
+  fill: var(--on-tint-write);
 }
 
-.edge-tool path {
-  stroke-dasharray: 4 4;
+.sap {
+  fill: none;
+}
+
+/* react flow dashes every path of an animated edge */
+.react-flow__edge.animated .limb {
+  stroke-dasharray: none;
+  animation: none;
+  stroke: var(--on-tint-write);
+  stroke-width: 4;
+}
+
+.react-flow__edge.animated .sap {
+  stroke: var(--paper);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 5 15;
+  animation: sap 0.9s linear infinite;
+}
+
+@keyframes sap {
+  to {
+    stroke-dashoffset: -20;
+  }
+}
+
+/* a tool edge starts at the tool, but its twig is drawn from the agent */
+.react-flow__edge-twig.animated .sap {
+  animation-direction: reverse;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .react-flow__edge.animated .sap {
+    animation: none;
+  }
 }
 
 .canvas-wrap {
@@ -746,7 +788,7 @@ mark {
 }
 
 .canvas-toolbar .select {
-  width: auto;
+  width: 200px;
   padding: 6px 8px;
 }
 
@@ -765,14 +807,59 @@ mark {
   border-color: var(--ink);
 }
 
+.node-lead {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+/* leaf shaped like the logo, pointed where the branch grows in */
 .node.subagent {
   width: 240px;
+  padding: 14px 20px 16px;
+  background: var(--tint-write);
+  border-color: var(--on-tint-write);
+}
+
+.node.stem-left {
+  border-radius: 0 44px;
+}
+
+.node.stem-right {
+  border-radius: 44px 0;
+}
+
+.react-flow__handle.stem-left {
+  left: 0;
+}
+
+.react-flow__handle.stem-right {
+  left: 100%;
+}
+
+.react-flow__handle.joint {
+  width: 1px;
+  height: 1px;
+  min-width: 0;
+  min-height: 0;
+  opacity: 0;
 }
 
 .node.tool {
-  width: 180px;
-  padding: 8px 12px;
-  background: var(--paper);
+  width: 190px;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px 6px 6px;
+  border-radius: 28px;
+}
+
+.node.tool .tool-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
 }
 
 .node-kind {
@@ -825,6 +912,7 @@ mark {
 .react-flow__handle {
   width: 9px;
   height: 9px;
+  --xy-handle-border-color: var(--on-tint-write);
 }
 
 /* run notebook */

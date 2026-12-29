@@ -12,7 +12,7 @@ const SPECIES = [
   "M20 31C17 23 10 20 4 18C6 9 14 5 19 7L20 11L21 7C26 5 34 9 36 18C30 20 23 23 20 31Z",
 ];
 
-interface AgentLeafProps {
+export interface AgentLeafProps {
   id: string;
   subagents: number;
   purpose: Purpose | null;

@@ -66,8 +66,8 @@ function WorkspaceInner({ id }: { id: string }) {
 
   const active = useMemo(() => activityFrom(run.latest, run.running), [run.latest, run.running]);
   const graph = useMemo(
-    () => (spec ? buildGraph({ spec, layout, catalog, measured, selectedId, active }) : null),
-    [spec, layout, catalog, measured, selectedId, active],
+    () => (spec ? buildGraph({ agentId: id, spec, layout, catalog, measured, selectedId, active }) : null),
+    [id, spec, layout, catalog, measured, selectedId, active],
   );
 
   const positions = useCallback(

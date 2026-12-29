@@ -18,6 +18,7 @@ import type { FlowNode, Measured } from "@/lib/graph";
 import { groupTools, toolLabel } from "@/lib/tools";
 import type { Position, ToolInfo } from "@/lib/types";
 
+import { edgeTypes } from "./BranchEdges";
 import { nodeTypes } from "./FlowNodes";
 
 interface FlowCanvasProps {
@@ -102,6 +103,7 @@ export function FlowCanvas(props: FlowCanvasProps) {
           nodes={nodes}
           edges={edges}
           nodeTypes={nodeTypes}
+          edgeTypes={edgeTypes}
           onNodesChange={onNodesChange}
           onEdgesChange={onEdgesChange}
           onConnect={(c: Connection) => props.onConnectTool(c.source, c.target)}

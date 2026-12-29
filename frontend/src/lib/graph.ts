@@ -1,6 +1,7 @@
 import type { Edge, Node } from "@xyflow/react";
 
 import { MAIN_ID, subId, toolId } from "./spec";
+import { mainPurpose, type Purpose } from "./toolProfiles";
 import { toolLabel } from "./tools";
 import type { AgentSpec, Layout, Position, RunEvent, ToolInfo } from "./types";
 
@@ -10,6 +11,12 @@ interface NodeText {
   title: string;
   detail: string;
   notes?: string[];
+  /** Main agent only, the same leaf as on its card. */
+  leaf?: { id: string; subagents: number; purpose: Purpose | null };
+  /** Subagent only, the top corner its branch grows into. */
+  stem?: "left" | "right";
+  /** Tool only, its full name. */
+  tool?: string;
 }
 
 export interface FlowNodeData extends NodeText, Record<string, unknown> {
@@ -25,6 +32,7 @@ export interface Measured {
 }
 
 interface GraphInput {
+  agentId: string;
   spec: AgentSpec;
   layout: Layout;
   catalog: ToolInfo[];
@@ -35,6 +43,11 @@ interface GraphInput {
 
 const SUB_GAP = 280;
 const TOOL_GAP = 210;
+const MAIN_WIDTH = 280;
+const SUB_WIDTH = 240;
+const TOOL_WIDTH = 190;
+// neighbours hang at different heights, like leaves on a branch
+const STAGGER = 36;
 const ROW = { tools_above: -190, main: 0, subagents: 260, tools_below: 540 };
 
 function centeredRow(count: number, gap: number, y: number, width: number): Position[] {
@@ -52,14 +65,14 @@ export function toolNames(spec: AgentSpec, layout: Layout): string[] {
 export function defaultPositions(spec: AgentSpec, tools: string[]): Layout {
   const mainOnly = tools.filter((t) => spec.tools.includes(t) && !spec.subagents.some((s) => s.tools.includes(t)));
   const below = tools.filter((t) => !mainOnly.includes(t));
-  const positions: Layout = { [MAIN_ID]: { x: -140, y: ROW.main } };
-  centeredRow(spec.subagents.length, SUB_GAP, ROW.subagents, 240).forEach((p, i) => {
-    positions[subId(spec.subagents[i].name)] = p;
+  const positions: Layout = { [MAIN_ID]: { x: -MAIN_WIDTH / 2, y: ROW.main } };
+  centeredRow(spec.subagents.length, SUB_GAP, ROW.subagents, SUB_WIDTH).forEach((p, i) => {
+    positions[subId(spec.subagents[i].name)] = { x: p.x, y: p.y + (i % 2) * STAGGER };
   });
-  centeredRow(mainOnly.length, TOOL_GAP, ROW.tools_above, 180).forEach((p, i) => {
+  centeredRow(mainOnly.length, TOOL_GAP, ROW.tools_above, TOOL_WIDTH).forEach((p, i) => {
     positions[toolId(mainOnly[i])] = p;
   });
-  centeredRow(below.length, TOOL_GAP, ROW.tools_below, 180).forEach((p, i) => {
+  centeredRow(below.length, TOOL_GAP, ROW.tools_below, TOOL_WIDTH).forEach((p, i) => {
     positions[toolId(below[i])] = p;
   });
   return positions;
@@ -95,11 +108,13 @@ function modelNote(ref: string | null): string[] {
   return ref ? [`Thinks with ${ref.slice(ref.indexOf("/") + 1)}`] : [];
 }
 
-export function buildGraph({ spec, layout, catalog, measured, selectedId, active }: GraphInput) {
+export function buildGraph({ agentId, spec, layout, catalog, measured, selectedId, active }: GraphInput) {
   const tools = toolNames(spec, layout);
   const ids = [MAIN_ID, ...spec.subagents.map((s) => subId(s.name)), ...tools.map(toolId)];
   const positions = placeNodes(ids, layout, defaultPositions(spec, tools));
   const position = (id: string) => positions[id];
+  const stem = (id: string) =>
+    position(id).x + SUB_WIDTH / 2 < position(MAIN_ID).x + MAIN_WIDTH / 2 ? ("right" as const) : ("left" as const);
   const node = (id: string, type: NodeKind, data: NodeText): FlowNode => ({
     id,
     type,
@@ -115,18 +130,25 @@ export function buildGraph({ spec, layout, catalog, measured, selectedId, active
       title: spec.name,
       detail: firstLine(spec.description, "No description yet"),
       notes: [...(spec.planning ? ["Plans with a todo list"] : []), ...modelNote(spec.model)],
+      leaf: {
+        id: agentId,
+        subagents: spec.subagents.length,
+        purpose: mainPurpose([spec.tools, ...spec.subagents.map((s) => s.tools)].flat()),
+      },
     }),
     ...spec.subagents.map((s) =>
       node(subId(s.name), "subagent", {
         title: s.name,
         detail: firstLine(s.description, "Say when to delegate here"),
         notes: modelNote(s.model),
+        stem: stem(subId(s.name)),
       }),
     ),
     ...tools.map((t) => {
       const info = catalog.find((c) => c.name === t);
       return node(toolId(t), "tool", {
         title: toolLabel(t),
+        tool: t,
         detail: info?.description ?? "Not in the tool catalog",
         notes: info?.server ? [`From ${info.server}`] : undefined,
       });
@@ -140,7 +162,7 @@ export function buildGraph({ spec, layout, catalog, measured, selectedId, active
     target: subId(s.name),
     targetHandle: "delegate",
     deletable: false,
-    className: "edge-delegate",
+    type: "branch",
     animated: active.has(subId(s.name)),
   }));
 
@@ -152,8 +174,8 @@ export function buildGraph({ spec, layout, catalog, measured, selectedId, active
         source: toolId(t),
         sourceHandle: fromAbove ? "down" : "up",
         target: agentNodeId,
-        targetHandle: "tools",
-        className: "edge-tool",
+        targetHandle: agentNodeId === MAIN_ID && !fromAbove ? "tools-below" : "tools",
+        type: "twig",
         animated: active.has(toolId(t)) && active.has(agentNodeId),
       };
     });

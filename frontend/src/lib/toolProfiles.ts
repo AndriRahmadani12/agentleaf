@@ -61,6 +61,10 @@ export function profileOf(tool: ToolInfo): ToolProfile {
   return PROFILES[tool.name] ?? { title: tool.name, text: tool.description, purpose: "find", icon: "page" };
 }
 
+export function toolLook(name: string): Pick<ToolProfile, "icon" | "purpose"> {
+  return PROFILES[name] ?? { icon: toolServer(name) ? "plug" : "page", purpose: "find" };
+}
+
 export interface ToolBadge {
   title: string;
   icon: IconName;
