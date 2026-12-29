@@ -70,9 +70,15 @@ Agents save reports you can read in the app or download as Markdown, and tables 
 |---|---|
 | ![A report with a recommendation](docs/images/document.png) | ![A spreadsheet with weighted scores](docs/images/spreadsheet.png) |
 
-### Plug in tools
+### Plug in tools and MCP servers
 
 Web search, page reading, Wikipedia, a calculator, documents and spreadsheets are built in. Connect any remote [MCP](https://modelcontextprotocol.io) server by its URL to add more, or start from the suggestions in the catalog.
+
+![Two tools from the Context7 MCP server are ticked and grow on the docs-reviewer subagent](docs/images/mcp.gif)
+
+Pick which agent gets which tool. If an agent keeps reaching for another one, say so in its instructions, for example "Start with Context7".
+
+The catalog shows every server you connected and what it offers:
 
 ![The catalog with connected MCP servers](docs/images/catalog.png)
 
