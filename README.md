@@ -1,122 +1,122 @@
-# agentleaf
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.png">
+    <img src="docs/images/banner-light.png" alt="agentleaf. Describe an agent. Get a flow you can edit and run." width="720">
+  </picture>
+</p>
 
-Describe an agent in plain language, get a [deepagents](https://github.com/langchain-ai/deepagents) flow drawn on a canvas, edit it by hand or by asking, and run it with a live notebook of what each agent and tool is doing.
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-24603F" alt="MIT license"></a>
+  <img src="https://img.shields.io/badge/python-3.12%2B-24603F" alt="Python 3.12 or newer">
+  <img src="https://img.shields.io/badge/Next.js-15-24603F" alt="Next.js 15">
+  <a href="https://github.com/langchain-ai/deepagents"><img src="https://img.shields.io/badge/built%20on-deepagents-24603F" alt="Built on deepagents"></a>
+</p>
 
-```
-prompt --> AgentArchitect (LLM, structured output) --> AgentSpec --> Postgres
-                                                          |
-             canvas (React Flow) <-- edit / ask for changes
-                                                          |
-             run --> AgentRuntime: AgentSpec -> create_deep_agent() --> SSE events --> notebook + node highlights
-```
+<p align="center">
+  <a href="#quick-start">Quick start</a> |
+  <a href="#what-you-can-do">What you can do</a> |
+  <a href="#how-it-works">How it works</a> |
+  <a href="docs/development.md">Development</a>
+</p>
 
-`AgentSpec` (`backend/app/schemas/agent_spec.py`) is the single contract: the architect produces it, the canvas edits it, the runtime executes it.
+agentleaf is an open source, self-hosted builder for teams of AI agents. Write what you need in plain language and it drafts a main agent, its subagents and their tools as a tree on a canvas. Change it by hand or by asking, then watch every step while it runs.
 
-## Layout
+![A run of the Tech Stack Advisor agent: three subagents research at the same time, one scores the options, one writes the report](docs/images/demo.gif)
 
-- `backend/` FastAPI, SQLAlchemy async, Alembic, deepagents 0.7
-  - `app/services/builder/architect.py` prompt to `AgentSpec`, and revisions
-  - `app/services/builder/runtime.py` `AgentSpec` to a deep agent, streams events
-  - `app/services/builder/events.py` LangGraph `updates` chunks to canvas events
-  - `app/services/builder/model_registry.py` model refs in a spec to chat models
-  - `app/services/builder/tools.py` built in tool catalog
-- `frontend/` Next.js 15, React Flow 12
+<p align="center"><sub>A real run, sped up from about two minutes. Five subagents compare pgvector, Qdrant and Chroma, then save a spreadsheet and a report.</sub></p>
 
-## Run with Docker
+## Quick start
 
-Copy `backend/.env.example` to `backend/.env`, then:
+You need [Docker](https://docs.docker.com/get-docker/) and an API key for any supported model, or a local [Ollama](https://ollama.com).
 
-```
+```bash
+git clone https://github.com/AndriRahmadani12/agentleaf.git
+cd agentleaf
+cp backend/.env.example backend/.env
 docker compose up --build
 ```
 
-This starts Postgres, applies the migrations and serves the app on http://localhost:3753. The `POSTGRES_*` values in `backend/.env` are ignored here, the stack uses its own database. Stop it with ctrl+c; `docker compose down` removes the containers and keeps the data.
+Open http://localhost:3753, connect a model on the **Models** page, and describe your first agent. There is no need to fill in `backend/.env` for this.
 
-The API has no authentication, so the ports are only reachable from this machine. Do not expose them as they are.
+For Ollama on the same computer, use `http://host.docker.internal:11434/v1` as its URL.
 
-## Models
+> [!WARNING]
+> agentleaf has no login, and it stores API keys unencrypted in its database. It only listens on your own machine by default. Keep it that way.
 
-Connect OpenAI, Azure OpenAI, Anthropic, Gemini, OpenRouter, Groq, DeepSeek, Mistral, Ollama or any other service that speaks the OpenAI protocol on the Models page, then pick the models to use. One of them is the default; an agent or subagent can have its own while editing it. A model is tried with a tool call before it is added, since agents cannot work without tools.
+## What you can do
 
-For Azure OpenAI, paste the URL of the resource. With an API version the classic `/openai/deployments/...` API is used, without one the versionless `/openai/v1` API. The list shows your deployments.
+### Grow a team of agents on a canvas
 
-The `AZURE_OPENAI_*` values in `backend/.env` are optional. When filled in, that model is the default until another one is picked.
+The main agent is the trunk, subagents are leaves, and tools hang from the branches. Drag a tool onto an agent to hand it over, or write "add a subagent that checks every claim" and let the flow be redrawn.
 
-Inside Docker, `localhost` is the container. To reach Ollama on the host use `http://host.docker.internal:11434/v1`.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/canvas-dark.png">
+  <img src="docs/images/canvas-light.png" alt="The canvas with a main agent, five subagents and nine tools">
+</picture>
 
-## Run without Docker
+### Watch it think
 
-Needs Postgres and the values in `backend/.env` (see `backend/.env.example`). From Git Bash or any bash:
+Edit and Run are separate modes. While an agent works, its branches light up and a notebook records each plan, handover, tool call and result with the time it happened.
 
-```
-./run.sh          # set up what is missing, migrate, start backend and frontend, ctrl+c stops both
-./run.sh setup    # venv, dependencies and migrations only
-./run.sh be       # backend only
-./run.sh fe       # frontend only
-./run.sh test     # pytest, mypy, tsc and lint
-```
+### Keep what it makes
 
-Ports default to 8543 (API) and 3753 (app), override with `BE_PORT=8001 FE_PORT=3001 ./run.sh`. The API accepts requests from any localhost port, so changing them needs no other edit.
+Agents save reports you can read in the app or download as Markdown, and tables you can download as Excel workbooks.
 
-Or by hand, backend:
+| Report | Spreadsheet |
+|---|---|
+| ![A report with a recommendation](docs/images/document.png) | ![A spreadsheet with weighted scores](docs/images/spreadsheet.png) |
 
-```
-cd backend
-uv venv --python 3.12 .venv
-uv pip install --python .venv -e ".[dev]"
-.venv/Scripts/python -m alembic upgrade head
-.venv/Scripts/python -m uvicorn app.main:app --port 8000 --reload
-```
+### Plug in tools
 
-Frontend:
+Web search, page reading, Wikipedia, a calculator, documents and spreadsheets are built in. Connect any remote [MCP](https://modelcontextprotocol.io) server by its URL to add more, or start from the suggestions in the catalog.
 
-```
-cd frontend
-npm install
-npm run dev
-```
+![The catalog with connected MCP servers](docs/images/catalog.png)
 
-With the manual commands the app is on http://localhost:3000; set `NEXT_PUBLIC_API_URL` if the API is not on `http://localhost:8000`.
+### Bring your own model
 
-## API
+OpenAI, Azure OpenAI, Anthropic, Gemini, OpenRouter, Groq, DeepSeek, Mistral, Ollama, or any service that speaks the OpenAI protocol. Give each subagent its own model if you like: a small one to search, a strong one to write.
 
-| Method | Path | Purpose |
-|---|---|---|
-| GET | `/api/v1/tools` | tool catalog, built in and MCP |
-| GET, POST | `/api/v1/mcp-servers` | list, connect an MCP server |
-| POST | `/api/v1/mcp-servers/{id}/refresh` | read its tools again |
-| DELETE | `/api/v1/mcp-servers/{id}` | remove it |
-| GET | `/api/v1/models` | models ready to use, and the default |
-| PUT | `/api/v1/models/default` | pick the default model |
-| GET, POST | `/api/v1/model-providers` | list, connect a provider |
-| DELETE | `/api/v1/model-providers/{id}` | disconnect it |
-| GET | `/api/v1/model-providers/{id}/offered-models` | everything the provider has |
-| POST | `/api/v1/model-providers/{id}/models` | try a model and add it |
-| DELETE | `/api/v1/model-providers/{id}/models/{model}` | remove it |
-| GET, POST | `/api/v1/agents` | list, draft from a prompt |
-| GET, PUT, DELETE | `/api/v1/agents/{id}` | read, save spec and layout, delete |
-| POST | `/api/v1/agents/{id}/revisions` | change the spec by prompt |
-| POST | `/api/v1/agents/{id}/runs` | run, streams `text/event-stream` |
-| GET | `/api/v1/agents/{id}/documents` | documents the agent saved |
-| GET | `/api/v1/documents/{id}` | read a document |
-| GET | `/api/v1/documents/{id}/download` | download it as Markdown or Excel |
+## Try this one
 
-## Checks
+The agent in the pictures began as this prompt, and was then refined by hand:
 
-```
-cd backend && .venv/Scripts/python -m pytest && .venv/Scripts/python -m mypy app
-cd frontend && npx tsc --noEmit && npm run lint
+> Help a team choose between open source technologies. Research them on the web, look inside their repositories, check the official docs, score them in a spreadsheet, and write a recommendation with sources.
+
+It uses three MCP servers from the catalog: DeepWiki, Context7 and code search.
+
+## How it works
+
+```mermaid
+flowchart LR
+  prompt([Your prompt]) --> architect[Architect]
+  architect --> spec[(Agent spec)]
+  spec <--> canvas[Canvas]
+  spec --> runtime[deepagents runtime]
+  runtime --> tools[Built in and MCP tools]
+  runtime -- live events --> notebook[Run notebook]
 ```
 
-## Notes
+One agent spec sits in the middle. The architect writes it, the canvas edits it, and the runtime turns it into a [deepagents](https://github.com/langchain-ai/deepagents) graph and streams what happens. The backend is FastAPI and Postgres, the frontend is Next.js and React Flow.
 
-- The model in `backend/.env` is reached over Azure Foundry `/openai/v1`, which speaks the plain OpenAI protocol, so it is used through `ChatOpenAI(base_url=...)`, not `AzureChatOpenAI`.
-- deepagents 0.7 no longer adds a todo list by default; `planning: true` adds `TodoListMiddleware`.
-- Conversation threads live in an in-memory checkpointer, so they reset when the API restarts.
-- MCP servers are added on the Catalog page by URL (streamable HTTP). Their tool definitions are cached in Postgres and named `server__tool`; each call opens its own connection. Local `stdio` servers are not supported, since they would let anyone who reaches the API run commands on the host.
-- MCP access tokens and model API keys are stored unencrypted in Postgres. The API never returns them.
-- `web_search` uses the `ddgs` package, which needs no API key but reads public search pages, so it can be rate limited.
-- `write_spreadsheet` stores its sheets as JSON in `documents`; the `.xlsx` is built on download and every text cell stays text, never a formula.
-- New tools go in `tools.py` and `BUILTIN_TOOLS`; the architect and the canvas pick them up from the catalog.
-- `write_document` (`app/services/builder/document_tool.py`) saves Markdown deliverables to Postgres, per agent and conversation; the same title in the same conversation replaces the earlier version. Files from deepagents' own `write_file` stay private to the run, so when a subagent owns `write_document` the main agent does not get `write_file` at all (`HideToolsMiddleware`), otherwise it tends to save a second copy into `/tmp` and point the user at it.
-- `run.sh` starts uvicorn with `--timeout-graceful-shutdown 5`: on Windows a reload otherwise hangs while a run is streaming, and the old code keeps serving.
+## Status
+
+agentleaf is young and changes often. Known gaps:
+
+- **Knowledge**, a vector store for your own documents, is coming soon. The page is only a placeholder today.
+- Conversations are not saved yet. Agents and their documents are.
+- MCP servers that need an OAuth login or run as a local command are not supported.
+
+## Contributing
+
+Issues and pull requests are welcome. To work on the code without Docker you need Python 3.12, Node.js and Postgres, with its login in `backend/.env`:
+
+```bash
+./run.sh        # sets up what is missing, then starts everything
+./run.sh test   # tests, type checks and lint
+```
+
+The project layout, the API and the design notes are in [docs/development.md](docs/development.md).
+
+## License
+
+[MIT](LICENSE)
