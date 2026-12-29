@@ -191,6 +191,7 @@ function WorkspaceInner({ id }: { id: string }) {
         <Link href="/">All agents</Link>
         <Link href="/catalog">Catalog</Link>
         <Link href="/models">Models</Link>
+        <Link href="/knowledge">Knowledge</Link>
         <h1>{spec.name}</h1>
         <nav className="modes" aria-label="Mode">
           <Link href={`/agents/${id}`} aria-current={running ? undefined : "page"}>

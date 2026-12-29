@@ -9,6 +9,7 @@ const LINKS = [
   { href: "/", label: "Agents" },
   { href: "/catalog", label: "Catalog" },
   { href: "/models", label: "Models" },
+  { href: "/knowledge", label: "Knowledge" },
 ];
 
 export function SiteHeader() {

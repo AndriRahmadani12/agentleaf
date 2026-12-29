@@ -1310,6 +1310,27 @@ a.button {
   border-bottom-color: var(--leaf);
 }
 
+@media (max-width: 640px) {
+  .site-header .frame {
+    flex-wrap: wrap;
+  }
+
+  .site-nav {
+    order: 1;
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+}
+
+.coming-soon {
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  padding: 48px 24px;
+  font-family: var(--serif);
+  font-size: var(--t21);
+}
+
 /* catalog */
 
 .catalog {
