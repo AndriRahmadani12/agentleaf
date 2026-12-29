@@ -1044,3 +1044,142 @@ a.button {
   border-top: 1px solid var(--rule);
   margin: 20px 0;
 }
+
+/* catalog */
+
+.site-nav {
+  display: flex;
+  gap: 20px;
+  flex: 1;
+}
+
+.site-nav a {
+  color: var(--graphite);
+  text-decoration: none;
+  padding-block: 4px;
+  border-bottom: 2px solid transparent;
+}
+
+.site-nav a:hover,
+.site-nav a[aria-current] {
+  color: var(--ink);
+}
+
+.site-nav a[aria-current] {
+  border-bottom-color: var(--ink);
+}
+
+.catalog {
+  display: grid;
+  gap: 40px;
+  min-width: 0;
+  max-width: 72ch;
+}
+
+.catalog-section {
+  display: grid;
+  gap: 12px;
+}
+
+.tool-list {
+  margin: 0;
+  border-top: 1px solid var(--rule);
+}
+
+.tool-list > div {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 4px 20px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.tool-list dt {
+  overflow-wrap: anywhere;
+}
+
+.tool-list dd {
+  margin: 0;
+  color: var(--graphite);
+}
+
+.tool-list dd,
+.clamp {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.mcp-server {
+  display: grid;
+  gap: 6px;
+  padding-block: 14px;
+  border-top: 1px solid var(--rule);
+}
+
+.mcp-server-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+.mcp-url {
+  overflow-wrap: anywhere;
+}
+
+.mcp-server summary {
+  cursor: pointer;
+  width: fit-content;
+}
+
+.mcp-server .tool-list {
+  margin-top: 10px;
+}
+
+.add-server {
+  display: grid;
+  gap: 14px;
+  padding: 18px 20px;
+}
+
+.suggestions li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--rule);
+}
+
+.suggestions p {
+  color: var(--graphite);
+  font-size: var(--t13);
+}
+
+.tool-group {
+  display: grid;
+  gap: 6px;
+  padding-top: 8px;
+}
+
+.tool-group h3 {
+  font-size: var(--t15);
+}
+
+@media (max-width: 640px) {
+  .site-header .frame {
+    flex-wrap: wrap;
+  }
+
+  .site-nav {
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  .tool-list > div {
+    grid-template-columns: 1fr;
+  }
+}
