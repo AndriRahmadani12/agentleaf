@@ -61,6 +61,7 @@ Edit and Run are separate modes. While an agent works, its branches light up and
 - **Token counts.** Each agent shows the tokens it used in the latest run, and every run ends with its total.
 - **Loop guard.** An agent that calls the same tool with the same input a third time is stopped before that call runs. A stuck subagent ends alone, tells the main agent why, and the rest of the run goes on.
 - **Stop button.** End a run yourself at any moment.
+- **History.** Every conversation is saved with its notebook. Open an old one to read it again or carry on.
 
 ![A run of the Tech Stack Advisor agent: three subagents research at the same time, one scores the options, one writes the report](docs/images/demo.gif)
 
@@ -117,7 +118,6 @@ One agent spec sits in the middle. The architect writes it, the canvas edits it,
 agentleaf is young and changes often. Known gaps:
 
 - **Knowledge**, a vector store for your own documents, is coming soon. The page is only a placeholder today.
-- Conversations are not saved yet. Agents and their documents are.
 - MCP servers that need an OAuth login or run as a local command are not supported.
 
 ## Contributing
