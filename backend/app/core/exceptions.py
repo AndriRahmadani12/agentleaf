@@ -22,3 +22,10 @@ class AgentSpecInvalidError(AppError):
 
 class ArchitectError(AppError):
     code = "architect_failed"
+
+
+class DocumentNotFoundError(AppError):
+    code = "document_not_found"
+
+    def __init__(self, document_id: UUID) -> None:
+        super().__init__(f"No document with ID {document_id}.")

@@ -1,5 +1,6 @@
 from collections.abc import AsyncIterator
 from typing import Any
+from uuid import UUID
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -51,7 +52,7 @@ class FakeArchitect:
 
 class FakeRuntime:
     async def stream(
-        self, spec: AgentSpec, message: str, thread_id: str | None = None
+        self, spec: AgentSpec, message: str, thread_id: str | None = None, agent_id: UUID | None = None
     ) -> AsyncIterator[RunEvent]:
         yield RunEvent(type="answer", content=f"{spec.name}: {message}")
         yield RunEvent(type="done")
@@ -73,13 +74,18 @@ def architect() -> FakeArchitect:
 
 
 @pytest.fixture
-async def session() -> AsyncIterator[AsyncSession]:
+async def session_factory() -> AsyncIterator[async_sessionmaker[AsyncSession]]:
     engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool)
     async with engine.begin() as connection:
         await connection.run_sync(Base.metadata.create_all)
-    async with async_sessionmaker(engine, expire_on_commit=False)() as db_session:
-        yield db_session
+    yield async_sessionmaker(engine, expire_on_commit=False)
     await engine.dispose()
+
+
+@pytest.fixture
+async def session(session_factory: async_sessionmaker[AsyncSession]) -> AsyncIterator[AsyncSession]:
+    async with session_factory() as db_session:
+        yield db_session
 
 
 @pytest.fixture

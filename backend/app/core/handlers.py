@@ -2,10 +2,17 @@ from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from app.core.exceptions import AgentNotFoundError, AgentSpecInvalidError, AppError, ArchitectError
+from app.core.exceptions import (
+    AgentNotFoundError,
+    AgentSpecInvalidError,
+    AppError,
+    ArchitectError,
+    DocumentNotFoundError,
+)
 
 STATUS_BY_ERROR: dict[type[AppError], int] = {
     AgentNotFoundError: status.HTTP_404_NOT_FOUND,
+    DocumentNotFoundError: status.HTTP_404_NOT_FOUND,
     AgentSpecInvalidError: status.HTTP_422_UNPROCESSABLE_CONTENT,
     ArchitectError: status.HTTP_502_BAD_GATEWAY,
 }
