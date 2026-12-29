@@ -42,10 +42,10 @@ interface GraphInput {
 }
 
 const SUB_GAP = 265;
-const TOOL_GAP = 210;
+const TOOL_GAP = 218;
 const MAIN_WIDTH = 280;
 const SUB_WIDTH = 240;
-const TOOL_WIDTH = 190;
+const TOOL_WIDTH = 202;
 // inner leaves hang lower than outer ones, so no branch runs behind a leaf
 const DROOP = 36;
 const ROW = { tools_above: -190, main: 0, subagents: 260 };

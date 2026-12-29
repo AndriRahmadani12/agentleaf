@@ -924,7 +924,7 @@ mark {
 }
 
 .node.tool {
-  width: 190px;
+  width: 202px;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 8px;
@@ -1250,6 +1250,8 @@ a.button {
 .doc-body th,
 .doc-body td {
   text-align: left;
+  overflow-wrap: break-word;
+  max-width: 320px;
   padding: 6px 10px 6px 0;
   border-bottom: 1px solid var(--rule);
 }
