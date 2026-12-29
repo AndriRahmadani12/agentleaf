@@ -50,6 +50,18 @@ def test_calculator_tool_reports_errors_as_text() -> None:
     assert calculator.invoke({"expression": "1 / 0"}).startswith("error:")
 
 
+@pytest.mark.parametrize(
+    "expression",
+    ["9 ** 9 ** 9", "(-9) ** 99999999", "2.0 ** 99999", "(-1) ** 0.5 % 2", "+".join(["1"] * 5000)],
+)
+def test_calculator_refuses_what_it_cannot_work_out(expression: str) -> None:
+    assert calculator.invoke({"expression": expression}).startswith("error:")
+
+
+def test_calculator_still_handles_large_powers() -> None:
+    assert calculator.invoke({"expression": "2 ** 1000"}) == str(2**1000)
+
+
 def test_page_text_strips_markup_and_truncates() -> None:
     html = "<html><style>p{}</style><script>x()</script><p>Hello   <b>world</b></p></html>"
     assert PageText.from_html(html) == "Hello world"

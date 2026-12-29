@@ -17,11 +17,18 @@ MAX_PAGE_CHARS = 6000
 SEARCH_TIMEOUT = 10
 SEARCH_RESULTS = 6
 SEARCH_ATTEMPTS = 2
+MAX_POWER_BITS = 4096
 # wikipedia rejects requests without a descriptive user agent
 USER_AGENT = "deepagents-builder/0.1 (local exploration)"
 
 TAGS = re.compile(r"<(script|style)[^>]*>.*?</\1>|<[^>]+>", re.S | re.I)
 SPACES = re.compile(r"\s+")
+
+
+def bounded_pow(base: float, exponent: float) -> Any:
+    if isinstance(base, int) and isinstance(exponent, int) and base.bit_length() * exponent > MAX_POWER_BITS:
+        raise ValueError("this power is too large to work out")
+    return base**exponent
 
 
 class SafeCalculator:
@@ -32,7 +39,7 @@ class SafeCalculator:
         ast.Div: operator.truediv,
         ast.FloorDiv: operator.floordiv,
         ast.Mod: operator.mod,
-        ast.Pow: operator.pow,
+        ast.Pow: bounded_pow,
         ast.USub: operator.neg,
         ast.UAdd: operator.pos,
     }
@@ -61,7 +68,7 @@ def calculator(expression: str) -> str:
     """Evaluate an arithmetic expression such as (12.5 * 4) / 3 ** 2."""
     try:
         return str(SafeCalculator().evaluate(expression))
-    except (ValueError, SyntaxError, ZeroDivisionError) as exc:
+    except (ValueError, SyntaxError, ArithmeticError, TypeError, RecursionError) as exc:
         return f"error: {exc}"
 
 
