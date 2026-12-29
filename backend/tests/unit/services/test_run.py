@@ -1,6 +1,7 @@
 from uuid import uuid4
 
 import pytest
+from langchain_core.language_models import FakeListChatModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AgentNotFoundError, AgentSpecInvalidError
@@ -9,12 +10,13 @@ from app.repositories.agent import AgentRepository
 from app.schemas.run import RunCreate
 from app.services.builder import ToolRegistry
 from app.services.run import RunService
-from tests.conftest import FakeRuntime, make_spec
+from tests.conftest import FakeRuntime, make_spec, models_with
 
 
 @pytest.fixture
 def run_service(session: AsyncSession, registry: ToolRegistry) -> RunService:
-    return RunService(AgentRepository(session), FakeRuntime(), registry)  # type: ignore[arg-type]
+    models = models_with(FakeListChatModel(responses=["ok"]))
+    return RunService(AgentRepository(session), FakeRuntime(), registry, models)  # type: ignore[arg-type]
 
 
 async def store(session: AsyncSession, spec: dict) -> Agent:

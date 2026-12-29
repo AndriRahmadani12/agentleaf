@@ -1,11 +1,9 @@
-from typing import Any
-
-from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
 
 from app.core.exceptions import ArchitectError
 from app.core.logger import get_logger
 from app.schemas.agent_spec import AgentSpec
+from app.services.builder.model_registry import ModelRegistry
 from app.services.builder.tool_registry import ToolRegistry
 
 logger = get_logger(__name__)
@@ -44,25 +42,33 @@ Change: {request}"""
 
 
 class AgentArchitect:
-    def __init__(self, llm: BaseChatModel, registry: ToolRegistry) -> None:
-        self._llm = llm
+    def __init__(self, models: ModelRegistry, registry: ToolRegistry) -> None:
+        self._models = models
         self._registry = registry
 
     async def design(self, prompt: str) -> AgentSpec:
         return await self._ask([self._system_message(), HumanMessage(prompt)])
 
     async def revise(self, spec: AgentSpec, request: str) -> AgentSpec:
-        message = REVISE_PROMPT.format(spec=spec.model_dump_json(indent=2), request=request)
-        return await self._ask([self._system_message(), HumanMessage(message)])
+        message = REVISE_PROMPT.format(spec=self._without_models(spec), request=request)
+        revised = await self._ask([self._system_message(), HumanMessage(message)])
+        return revised.with_models_of(spec)
+
+    @staticmethod
+    def _without_models(spec: AgentSpec) -> str:
+        return spec.model_dump_json(indent=2, exclude={"model": True, "subagents": {"__all__": {"model"}}})
 
     def _system_message(self) -> SystemMessage:
         catalog = "\n".join(f"  - {t.name}: {t.description}" for t in self._registry.catalog())
         return SystemMessage(ARCHITECT_PROMPT.format(catalog=catalog))
 
     async def _ask(self, messages: list[BaseMessage]) -> AgentSpec:
+        llm = self._models.resolve(None)
         try:
-            result: Any = await self._llm.with_structured_output(AgentSpec).ainvoke(messages)
+            # every model agents can use has tool calls, far fewer accept a JSON schema
+            structured = llm.with_structured_output(AgentSpec, method="function_calling")
+            spec = AgentSpec.model_validate(await structured.ainvoke(messages))
         except Exception as exc:
             logger.exception("architect call failed")
             raise ArchitectError(f"The model could not design this agent: {exc}") from exc
-        return self._registry.drop_unknown(AgentSpec.model_validate(result))
+        return self._registry.drop_unknown(spec)

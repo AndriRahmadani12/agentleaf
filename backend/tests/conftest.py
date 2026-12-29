@@ -4,20 +4,22 @@ from uuid import UUID
 
 import pytest
 from httpx import ASGITransport, AsyncClient
+from langchain_core.language_models import BaseChatModel, FakeListChatModel
 from mcp.types import Tool
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-from app.api.deps import get_architect, get_mcp_client, get_runtime
-from app.core.exceptions import McpConnectionError
+from app.api.deps import get_architect, get_mcp_client, get_model_gateway, get_runtime
+from app.core.exceptions import McpConnectionError, ModelConnectionError
 from app.infrastructures.database import get_session
+from app.infrastructures.llm import get_env_model
 from app.main import create_app
 from app.models import Base
 from app.repositories.agent import AgentRepository
 from app.schemas.agent_spec import AgentSpec
 from app.schemas.run import RunEvent
 from app.services.agent import AgentService
-from app.services.builder import ToolRegistry
+from app.services.builder import ModelRegistry, ToolRegistry
 
 
 def make_spec(**overrides: Any) -> AgentSpec:
@@ -72,6 +74,31 @@ class FakeMcpClient:
         return "found it"
 
 
+class FakeModelGateway:
+    """Builds a model that answers with the arguments it was built from."""
+
+    def __init__(self) -> None:
+        self.offered = ["big", "org/small"]
+        self.failure: str | None = None
+
+    def build(self, kind: str, base_url: str | None, api_key: str | None, model: str) -> BaseChatModel:
+        return FakeListChatModel(responses=[f"{kind} {base_url} {api_key} {model}"])
+
+    async def list_models(self, kind: str, base_url: str | None, api_key: str | None) -> list[str]:
+        if self.failure:
+            raise ModelConnectionError(self.failure)
+        return self.offered
+
+    async def check(self, llm: BaseChatModel) -> None:
+        if self.failure:
+            raise ModelConnectionError(self.failure)
+
+
+def models_with(llm: Any) -> ModelRegistry:
+    """A registry whose only model is `llm`, used as the default."""
+    return ModelRegistry([], FakeModelGateway(), llm)  # type: ignore[arg-type]
+
+
 class FakeRuntime:
     async def stream(
         self, spec: AgentSpec, message: str, thread_id: str | None = None, agent_id: UUID | None = None
@@ -96,6 +123,11 @@ def architect() -> FakeArchitect:
 
 
 @pytest.fixture
+def model_gateway() -> FakeModelGateway:
+    return FakeModelGateway()
+
+
+@pytest.fixture
 def mcp_client() -> FakeMcpClient:
     return FakeMcpClient()
 
@@ -117,17 +149,23 @@ async def session(session_factory: async_sessionmaker[AsyncSession]) -> AsyncIte
 
 @pytest.fixture
 def agent_service(session: AsyncSession, architect: FakeArchitect, registry: ToolRegistry) -> AgentService:
-    return AgentService(session, AgentRepository(session), architect, registry)  # type: ignore[arg-type]
+    models = models_with(FakeListChatModel(responses=["ok"]))
+    return AgentService(session, AgentRepository(session), architect, registry, models)  # type: ignore[arg-type]
 
 
 @pytest.fixture
 async def client(
-    session: AsyncSession, architect: FakeArchitect, mcp_client: FakeMcpClient
+    session: AsyncSession,
+    architect: FakeArchitect,
+    mcp_client: FakeMcpClient,
+    model_gateway: FakeModelGateway,
 ) -> AsyncIterator[AsyncClient]:
     app = create_app()
     app.dependency_overrides[get_session] = lambda: session
     app.dependency_overrides[get_architect] = lambda: architect
     app.dependency_overrides[get_mcp_client] = lambda: mcp_client
+    app.dependency_overrides[get_env_model] = lambda: FakeListChatModel(responses=["ok"])
+    app.dependency_overrides[get_model_gateway] = lambda: model_gateway
     app.dependency_overrides[get_runtime] = FakeRuntime
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as http:
         yield http

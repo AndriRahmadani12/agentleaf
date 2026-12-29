@@ -45,6 +45,43 @@ class McpConnectionError(AppError):
         super().__init__(f"Could not use this MCP server: {reason}. Check the URL and the access token.")
 
 
+class ModelProviderNotFoundError(AppError):
+    code = "model_provider_not_found"
+
+    def __init__(self, provider_id: UUID) -> None:
+        super().__init__(f"No model provider with ID {provider_id}.")
+
+
+class ModelProviderNameTakenError(AppError):
+    code = "model_provider_name_taken"
+
+    def __init__(self, name: str) -> None:
+        super().__init__(f"There is already a provider called {name}. Pick another name.")
+
+
+class ModelNotFoundError(AppError):
+    code = "model_not_found"
+
+    def __init__(self, ref: str) -> None:
+        super().__init__(f"{ref} is not connected. Add it on the Models page first.")
+
+
+class ModelConnectionError(AppError):
+    code = "model_connection_failed"
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(f"This did not work: {reason}.")
+
+
+class ModelNotConfiguredError(AppError):
+    code = "model_not_configured"
+
+    def __init__(self) -> None:
+        super().__init__(
+            "There is no model to work with yet. Connect one on the Models page and make it the default."
+        )
+
+
 class DocumentNotFoundError(AppError):
     code = "document_not_found"
 

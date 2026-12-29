@@ -1,6 +1,7 @@
 import re
 
 from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic.json_schema import SkipJsonSchema
 
 NON_SLUG = re.compile(r"[^a-z0-9]+")
 
@@ -12,6 +13,8 @@ class SubAgentSpec(BaseModel):
     description: str = Field(description="One or two sentences telling the main agent when to delegate here.")
     instructions: str = Field(description="System prompt for this subagent: role, steps, output format.")
     tools: list[str] = Field(description="Names of tools from the catalog this subagent may call.")
+    # picked by the user, hidden from the schema so the architect never makes one up; None means same as the main agent
+    model: SkipJsonSchema[str | None] = None
 
     @field_validator("name")
     @classmethod
@@ -40,6 +43,8 @@ class AgentSpec(BaseModel):
         description="Specialists the main agent can delegate to. Can be empty."
     )
     planning: bool = Field(description="Whether the main agent keeps a todo list while it works.")
+    # as above, None means the default model
+    model: SkipJsonSchema[str | None] = None
 
     @field_validator("name", "instructions")
     @classmethod
@@ -55,6 +60,15 @@ class AgentSpec(BaseModel):
         if duplicates:
             raise ValueError(f"Each subagent needs its own name, these repeat: {', '.join(duplicates)}.")
         return self
+
+    def all_models(self) -> set[str]:
+        return {ref for ref in (self.model, *(sub.model for sub in self.subagents)) if ref}
+
+    def with_models_of(self, other: "AgentSpec") -> "AgentSpec":
+        """Copies the model choices of `other`, matching subagents by name."""
+        chosen = {sub.name: sub.model for sub in other.subagents}
+        subagents = [sub.model_copy(update={"model": chosen.get(sub.name)}) for sub in self.subagents]
+        return self.model_copy(update={"model": other.model, "subagents": subagents})
 
     def all_tools(self) -> set[str]:
         return set(self.tools).union(*(sub.tools for sub in self.subagents))

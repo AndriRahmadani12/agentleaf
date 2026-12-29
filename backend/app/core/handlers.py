@@ -11,6 +11,11 @@ from app.core.exceptions import (
     McpConnectionError,
     McpServerNameTakenError,
     McpServerNotFoundError,
+    ModelConnectionError,
+    ModelNotConfiguredError,
+    ModelNotFoundError,
+    ModelProviderNameTakenError,
+    ModelProviderNotFoundError,
 )
 
 STATUS_BY_ERROR: dict[type[AppError], int] = {
@@ -18,9 +23,14 @@ STATUS_BY_ERROR: dict[type[AppError], int] = {
     DocumentNotFoundError: status.HTTP_404_NOT_FOUND,
     McpServerNotFoundError: status.HTTP_404_NOT_FOUND,
     McpServerNameTakenError: status.HTTP_409_CONFLICT,
+    ModelProviderNotFoundError: status.HTTP_404_NOT_FOUND,
+    ModelNotFoundError: status.HTTP_404_NOT_FOUND,
+    ModelProviderNameTakenError: status.HTTP_409_CONFLICT,
+    ModelNotConfiguredError: status.HTTP_409_CONFLICT,
     AgentSpecInvalidError: status.HTTP_422_UNPROCESSABLE_CONTENT,
     ArchitectError: status.HTTP_502_BAD_GATEWAY,
     McpConnectionError: status.HTTP_502_BAD_GATEWAY,
+    ModelConnectionError: status.HTTP_502_BAD_GATEWAY,
 }
 
 PYDANTIC_PREFIX = "Value error, "

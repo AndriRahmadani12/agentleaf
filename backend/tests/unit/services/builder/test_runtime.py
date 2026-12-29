@@ -8,7 +8,7 @@ from pydantic import Field
 
 from app.services.builder import AgentRuntime, ToolRegistry
 from app.services.builder.tools import BUILTIN_TOOLS
-from tests.conftest import make_spec
+from tests.conftest import make_spec, models_with
 
 
 class ScriptedChatModel(GenericFakeChatModel):
@@ -55,7 +55,7 @@ async def test_stream_maps_a_full_delegation_run(registry: ToolRegistry) -> None
         )
     )
     spec = make_spec(tools=[], subagents=[calc_subagent()], planning=False)
-    events = [e async for e in AgentRuntime(llm, registry).stream(spec, "what is 2+3?")]
+    events = [e async for e in AgentRuntime(models_with(llm), registry).stream(spec, "what is 2+3?")]
 
     kinds = [(e.type, e.agent or e.subagent, e.tool) for e in events]
     assert kinds == [
@@ -71,12 +71,14 @@ async def test_stream_maps_a_full_delegation_run(registry: ToolRegistry) -> None
 
 async def test_stream_reports_model_failure_then_done(registry: ToolRegistry) -> None:
     llm = ScriptedChatModel(messages=script())
-    events = [e async for e in AgentRuntime(llm, registry).stream(make_spec(planning=False), "hi")]
+    events = [
+        e async for e in AgentRuntime(models_with(llm), registry).stream(make_spec(planning=False), "hi")
+    ]
     assert [e.type for e in events] == ["error", "done"]
 
 
 def test_build_adds_planning_tool_only_when_enabled(registry: ToolRegistry) -> None:
-    runtime = AgentRuntime(ScriptedChatModel(messages=script()), registry)
+    runtime = AgentRuntime(models_with(ScriptedChatModel(messages=script())), registry)
     with_plan = runtime.build(make_spec(planning=True)).get_graph().nodes
     without_plan = runtime.build(make_spec(planning=False)).get_graph().nodes
     assert any("TodoList" in name for name in with_plan)
@@ -105,7 +107,7 @@ async def main_agent_tools(spec_tools: list[str], writer_tools: list[str]) -> li
     llm = ScriptedChatModel(messages=script(AIMessage(content="ok")))
     writer = {"name": "writer", "description": "d", "instructions": "i", "tools": writer_tools}
     spec = make_spec(tools=spec_tools, subagents=[writer], planning=False)
-    [e async for e in AgentRuntime(llm, registry).stream(spec, "hi")]
+    [e async for e in AgentRuntime(models_with(llm), registry).stream(spec, "hi")]
     # the scripted main agent answers at once and never delegates, so the last bound tool list is its own
     return llm.seen_tools[-1]
 

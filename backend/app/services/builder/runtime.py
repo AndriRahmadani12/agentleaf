@@ -4,18 +4,18 @@ from uuid import UUID, uuid4
 
 from deepagents import SubAgent, create_deep_agent
 from langchain.agents.middleware import TodoListMiddleware
-from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import HumanMessage
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph.state import CompiledStateGraph
 
 from app.core.logger import get_logger
-from app.schemas.agent_spec import AgentSpec
+from app.schemas.agent_spec import AgentSpec, SubAgentSpec
 from app.schemas.run import RunEvent
 from app.services.builder.document_tool import DOCUMENT_TOOLS
 from app.services.builder.events import RunEventMapper
 from app.services.builder.middleware import HideToolsMiddleware
+from app.services.builder.model_registry import ModelRegistry
 from app.services.builder.tool_registry import ToolRegistry
 
 logger = get_logger(__name__)
@@ -39,33 +39,35 @@ DOCUMENT_NOTE = (
 class AgentRuntime:
     def __init__(
         self,
-        llm: BaseChatModel,
+        models: ModelRegistry,
         registry: ToolRegistry,
         checkpointer: BaseCheckpointSaver | None = None,
     ) -> None:
-        self._llm = llm
+        self._models = models
         self._registry = registry
         self._checkpointer = checkpointer or InMemorySaver()
 
     def build(self, spec: AgentSpec) -> CompiledStateGraph[Any, Any, Any, Any]:
         self._registry.validate(spec)
-        subagents: list[SubAgent] = [
-            {
-                "name": sub.name,
-                "description": sub.description,
-                "system_prompt": sub.instructions + SCRATCH_NOTE,
-                "tools": self._registry.resolve(sub.tools),
-            }
-            for sub in spec.subagents
-        ]
         return create_deep_agent(
-            model=self._llm,
+            model=self._models.resolve(spec.model),
             tools=self._registry.resolve(spec.tools),
             system_prompt=self._main_prompt(spec),
-            subagents=subagents,
+            subagents=[self._subagent(sub) for sub in spec.subagents],
             middleware=self._main_middleware(spec),
             checkpointer=self._checkpointer,
         )
+
+    def _subagent(self, spec: SubAgentSpec) -> SubAgent:
+        subagent: SubAgent = {
+            "name": spec.name,
+            "description": spec.description,
+            "system_prompt": spec.instructions + SCRATCH_NOTE,
+            "tools": self._registry.resolve(spec.tools),
+        }
+        if spec.model:
+            subagent["model"] = self._models.resolve(spec.model)
+        return subagent
 
     @staticmethod
     def _document_writers(spec: AgentSpec) -> list[str]:
