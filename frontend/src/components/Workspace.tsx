@@ -13,7 +13,7 @@ import { RunNotebook } from "@/components/panels/RunNotebook";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useAgentDraft, type SaveState } from "@/hooks/useAgentDraft";
 import { useAgentRun } from "@/hooks/useAgentRun";
-import { activityFrom, buildGraph, type Measured } from "@/lib/graph";
+import { activityFrom, buildGraph, tidyLayout, type Measured } from "@/lib/graph";
 import {
   MAIN_ID,
   addSubagent,
@@ -200,6 +200,7 @@ function WorkspaceInner({ id }: { id: string }) {
             onConnectTool={connectTool}
             onAddSubagent={addSubagentNode}
             onAddTool={addToolNode}
+            onTidy={() => setLayout((l) => tidyLayout(spec, l))}
           />
         </div>
         <aside className="side">

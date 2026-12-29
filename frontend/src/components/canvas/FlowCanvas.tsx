@@ -33,18 +33,22 @@ interface FlowCanvasProps {
   onConnectTool: (toolNodeId: string, agentNodeId: string) => void;
   onAddSubagent: () => void;
   onAddTool: (name: string) => void;
+  onTidy: () => void;
 }
+
+const FIT = { padding: 0.1, maxZoom: 1.1 };
 
 export function FlowCanvas(props: FlowCanvasProps) {
   const { nodes, edges, catalog } = props;
   const [toolChoice, setToolChoice] = useState("");
   const { fitView } = useReactFlow();
   const theme = useTheme();
+  const [tidied, setTidied] = useState(0);
 
   useEffect(() => {
-    const timer = setTimeout(() => fitView({ padding: 0.25, duration: 200 }), 60);
+    const timer = setTimeout(() => fitView({ ...FIT, duration: 200 }), 60);
     return () => clearTimeout(timer);
-  }, [nodes.length, fitView]);
+  }, [nodes.length, tidied, fitView]);
   const onCanvas = new Set(nodes.map((n) => n.id));
   const addable = catalog.filter((t) => !onCanvas.has(`tool:${t.name}`));
 
@@ -66,6 +70,11 @@ export function FlowCanvas(props: FlowCanvasProps) {
 
   const isValidConnection: IsValidConnection = (c) =>
     c.source.startsWith("tool:") && c.targetHandle === "tools" && !c.target.startsWith("tool:");
+
+  function tidy() {
+    props.onTidy();
+    setTidied((count) => count + 1);
+  }
 
   function addTool(name: string) {
     if (!name) return;
@@ -97,6 +106,9 @@ export function FlowCanvas(props: FlowCanvasProps) {
             </optgroup>
           ))}
         </select>
+        <button className="button quiet" type="button" onClick={tidy}>
+          Tidy up
+        </button>
       </div>
       <div className="canvas-flow">
         <ReactFlow
@@ -112,7 +124,7 @@ export function FlowCanvas(props: FlowCanvasProps) {
           deleteKeyCode={["Backspace", "Delete"]}
           colorMode={theme}
           fitView
-          fitViewOptions={{ padding: 0.25 }}
+          fitViewOptions={FIT}
           minZoom={0.3}
           proOptions={{ hideAttribution: true }}
         >

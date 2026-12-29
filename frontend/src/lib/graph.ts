@@ -41,17 +41,28 @@ interface GraphInput {
   active: Set<string>;
 }
 
-const SUB_GAP = 280;
+const SUB_GAP = 265;
 const TOOL_GAP = 210;
 const MAIN_WIDTH = 280;
 const SUB_WIDTH = 240;
 const TOOL_WIDTH = 190;
-// neighbours hang at different heights, like leaves on a branch
-const STAGGER = 36;
-const ROW = { tools_above: -190, main: 0, subagents: 260, tools_below: 540 };
+// inner leaves hang lower than outer ones, so no branch runs behind a leaf
+const DROOP = 36;
+const ROW = { tools_above: -190, main: 0, subagents: 260 };
+const TOOLS_DROP = 260;
 
 function centeredRow(count: number, gap: number, y: number, width: number): Position[] {
   return Array.from({ length: count }, (_, i) => ({ x: (i - (count - 1) / 2) * gap - width / 2, y }));
+}
+
+const mean = (values: number[]) => (values.length ? values.reduce((a, b) => a + b, 0) / values.length : 0);
+
+/** Moves sorted centers at least `gap` apart while keeping the row around the same middle. */
+function spread(centers: number[], gap: number): number[] {
+  const placed: number[] = [];
+  for (const center of centers) placed.push(Math.max(center, (placed.at(-1) ?? -Infinity) + gap));
+  const shift = mean(centers) - mean(placed);
+  return placed.map((x) => x + shift);
 }
 
 export function toolNames(spec: AgentSpec, layout: Layout): string[] {
@@ -66,16 +77,31 @@ export function defaultPositions(spec: AgentSpec, tools: string[]): Layout {
   const mainOnly = tools.filter((t) => spec.tools.includes(t) && !spec.subagents.some((s) => s.tools.includes(t)));
   const below = tools.filter((t) => !mainOnly.includes(t));
   const positions: Layout = { [MAIN_ID]: { x: -MAIN_WIDTH / 2, y: ROW.main } };
+  const middle = (spec.subagents.length - 1) / 2;
   centeredRow(spec.subagents.length, SUB_GAP, ROW.subagents, SUB_WIDTH).forEach((p, i) => {
-    positions[subId(spec.subagents[i].name)] = { x: p.x, y: p.y + (i % 2) * STAGGER };
+    const droop = DROOP * (middle - Math.abs(i - middle));
+    positions[subId(spec.subagents[i].name)] = { x: p.x, y: p.y + droop };
   });
   centeredRow(mainOnly.length, TOOL_GAP, ROW.tools_above, TOOL_WIDTH).forEach((p, i) => {
     positions[toolId(mainOnly[i])] = p;
   });
-  centeredRow(below.length, TOOL_GAP, ROW.tools_below, TOOL_WIDTH).forEach((p, i) => {
-    positions[toolId(below[i])] = p;
+  const belowY = ROW.subagents + DROOP * Math.max(0, middle) + TOOLS_DROP;
+  const usersOf = (tool: string) =>
+    spec.subagents.filter((s) => s.tools.includes(tool)).map((s) => positions[subId(s.name)].x + SUB_WIDTH / 2);
+  const centers = new Map(below.map((tool) => [tool, mean(usersOf(tool))]));
+  const ordered = [...below].sort((a, b) => centers.get(a)! - centers.get(b)!);
+  spread(
+    ordered.map((tool) => centers.get(tool)!),
+    TOOL_GAP,
+  ).forEach((x, i) => {
+    positions[toolId(ordered[i])] = { x: x - TOOL_WIDTH / 2, y: belowY };
   });
   return positions;
+}
+
+/** Every node back in its default place. */
+export function tidyLayout(spec: AgentSpec, layout: Layout): Layout {
+  return defaultPositions(spec, toolNames(spec, layout));
 }
 
 const ROW_TOLERANCE = 120;
