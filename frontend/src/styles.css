@@ -1,14 +1,15 @@
 :root {
-  --paper: #edf1f4;
-  --sheet: #fbfcfd;
-  --ink: #1d2a47;
-  --graphite: #5c6676;
-  --rule: #cdd5de;
+  --paper: #eef2ed;
+  --sheet: #fbfdfa;
+  --ink: #1a2b22;
+  --graphite: #56655c;
+  --rule: #cad6cd;
   --highlighter: #f0d24a;
-  --highlighter-ink: #1d2a47;
+  --highlighter-ink: #1a2b22;
   --correction: #a3233a;
   --pass: #2f6b4f;
-  --on-ink: #fbfcfd;
+  --leaf: #24603f;
+  --on-leaf: #fbfdfa;
   --tint-find: #dbe5f4;
   --on-tint-find: #27498a;
   --tint-calculate: #f6e9b8;
@@ -28,22 +29,23 @@
 
   --radius: 3px;
   --measure: 72ch;
-  --focus: 0 0 0 2px var(--sheet), 0 0 0 4px var(--ink);
+  --focus: 0 0 0 2px var(--sheet), 0 0 0 4px var(--leaf);
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --paper: #151c2c;
-    --sheet: #1b2336;
-    --ink: #e4e9f0;
-    --graphite: #9ba5b5;
-    --rule: #2f3b51;
+    --paper: #111a15;
+    --sheet: #17231c;
+    --ink: #e3ece6;
+    --graphite: #9aaba1;
+    --rule: #2c3d33;
     --highlighter: #f0d24a;
-    --highlighter-ink: #1d2a47;
+    --highlighter-ink: #1a2b22;
     --correction: #e27088;
     --pass: #73bd96;
-    --on-ink: #151c2c;
+    --leaf: #7cc79d;
+    --on-leaf: #102018;
     --tint-find: #263654;
     --on-tint-find: #a9c3f2;
     --tint-calculate: #40391f;
@@ -55,16 +57,17 @@
 }
 
 :root[data-theme="dark"] {
-  --paper: #151c2c;
-  --sheet: #1b2336;
-  --ink: #e4e9f0;
-  --graphite: #9ba5b5;
-  --rule: #2f3b51;
+  --paper: #111a15;
+  --sheet: #17231c;
+  --ink: #e3ece6;
+  --graphite: #9aaba1;
+  --rule: #2c3d33;
   --highlighter: #f0d24a;
-  --highlighter-ink: #1d2a47;
+  --highlighter-ink: #1a2b22;
   --correction: #e27088;
   --pass: #73bd96;
-  --on-ink: #151c2c;
+  --leaf: #7cc79d;
+  --on-leaf: #102018;
   --tint-find: #263654;
   --on-tint-find: #a9c3f2;
   --tint-calculate: #40391f;
@@ -150,9 +153,9 @@ mark {
 .button {
   font: inherit;
   font-size: var(--t15);
-  border: 1px solid var(--ink);
-  background: var(--ink);
-  color: var(--on-ink);
+  border: 1px solid var(--leaf);
+  background: var(--leaf);
+  color: var(--on-leaf);
   border-radius: var(--radius);
   padding: 7px 14px;
   cursor: pointer;
@@ -170,7 +173,7 @@ mark {
 }
 
 .button.quiet:hover:not(:disabled) {
-  border-color: var(--ink);
+  border-color: var(--leaf);
 }
 
 .button.danger {
@@ -225,7 +228,7 @@ mark {
 .input:focus-visible,
 .textarea:focus-visible,
 .select:focus-visible {
-  border-color: var(--ink);
+  border-color: var(--leaf);
 }
 
 .check {
@@ -241,7 +244,7 @@ mark {
 
 .check input {
   margin-top: 4px;
-  accent-color: var(--ink);
+  accent-color: var(--leaf);
 }
 
 .check small {
@@ -320,6 +323,10 @@ mark {
   gap: 8px;
   font-family: var(--serif);
   font-size: var(--t17);
+}
+
+.brand svg {
+  color: var(--leaf);
 }
 
 .theme-toggle {
@@ -470,7 +477,7 @@ mark {
 }
 
 .agent-card:hover {
-  border-color: var(--ink);
+  border-color: var(--leaf);
 }
 
 .agent-card h3 {
@@ -639,8 +646,8 @@ mark {
 }
 
 .tab[aria-selected="true"] {
-  color: var(--ink);
-  border-bottom-color: var(--ink);
+  color: var(--leaf);
+  border-bottom-color: var(--leaf);
 }
 
 .panel > * {
@@ -715,7 +722,7 @@ mark {
   --xy-controls-button-background-color-hover: var(--paper);
   --xy-controls-button-color: var(--ink);
   --xy-controls-button-border-color: var(--rule);
-  --xy-connectionline-stroke: var(--ink);
+  --xy-connectionline-stroke: var(--leaf);
   font-family: var(--sans);
 }
 
@@ -804,7 +811,7 @@ mark {
 
 .node.main {
   width: 280px;
-  border-color: var(--ink);
+  border-color: var(--leaf);
 }
 
 .node-lead {
@@ -1228,7 +1235,7 @@ a.button {
 }
 
 .site-nav a[aria-current] {
-  border-bottom-color: var(--ink);
+  border-bottom-color: var(--leaf);
 }
 
 /* catalog */
@@ -1286,8 +1293,8 @@ a.button {
 }
 
 .filters button[aria-pressed="true"] {
-  background: var(--ink);
-  color: var(--on-ink);
+  background: var(--leaf);
+  color: var(--on-leaf);
 }
 
 .catalog-section {
@@ -1376,7 +1383,7 @@ a.button {
 
 .folder:not(.empty):hover,
 .folder:not(.empty):focus-within {
-  --edge: var(--ink);
+  --edge: var(--leaf);
 }
 
 .folder.empty {
