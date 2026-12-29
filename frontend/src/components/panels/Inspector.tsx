@@ -9,6 +9,8 @@ import type { AgentSpec, ModelCatalog, SubAgentSpec, ToolInfo } from "@/lib/type
 import { AgentTools } from "./AgentTools";
 import { ModelField } from "./ModelField";
 
+const NAME_LIMIT = 120;
+
 interface InspectorProps {
   spec: AgentSpec;
   catalog: ToolInfo[];
@@ -40,7 +42,12 @@ function MainInspector({ spec, catalog, models, onSpec, onToggleTool, onDeleteAg
       </div>
       <label className="field">
         <span>Name</span>
-        <input className="input" value={spec.name} onChange={(e) => onSpec((s) => ({ ...s, name: e.target.value }))} />
+        <input
+          className="input"
+          maxLength={NAME_LIMIT}
+          value={spec.name}
+          onChange={(e) => onSpec((s) => ({ ...s, name: e.target.value }))}
+        />
       </label>
       <label className="field">
         <span>What it does</span>

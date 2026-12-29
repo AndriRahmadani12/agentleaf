@@ -24,3 +24,9 @@ def test_blank_subagent_instructions_are_rejected() -> None:
 
 def test_all_tools_unions_main_and_subagents() -> None:
     assert make_spec().all_tools() == {"current_time", "wikipedia_search"}
+
+
+def test_agent_name_must_fit_its_column() -> None:
+    assert make_spec(name="a" * 120).name == "a" * 120
+    with pytest.raises(ValidationError, match="keep it to 120 characters"):
+        make_spec(name="a" * 121)

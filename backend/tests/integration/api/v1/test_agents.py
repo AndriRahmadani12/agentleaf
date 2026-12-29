@@ -55,6 +55,13 @@ async def test_validation_error_names_the_field(client: AsyncClient) -> None:
     assert message.startswith("subagent 1 instructions: Write at least a sentence")
 
 
+async def test_too_long_name_is_rejected(client: AsyncClient) -> None:
+    agent = await create(client)
+    response = await client.put(f"{BASE}/{agent['id']}", json={"spec": agent["spec"] | {"name": "a" * 121}})
+    assert response.status_code == 422
+    assert response.json()["error"]["message"] == "name: This name is too long, keep it to 120 characters."
+
+
 async def test_revise(client: AsyncClient) -> None:
     agent = await create(client)
     response = await client.post(f"{BASE}/{agent['id']}/revisions", json={"prompt": "rename"})

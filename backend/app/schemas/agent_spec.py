@@ -4,6 +4,8 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 from pydantic.json_schema import SkipJsonSchema
 
 NON_SLUG = re.compile(r"[^a-z0-9]+")
+# the width of the agents.name column
+MAX_NAME_CHARS = 120
 
 
 class SubAgentSpec(BaseModel):
@@ -52,6 +54,13 @@ class AgentSpec(BaseModel):
         if not value.strip():
             raise ValueError("The main agent needs a name and instructions.")
         return value.strip()
+
+    @field_validator("name")
+    @classmethod
+    def fits(cls, value: str) -> str:
+        if len(value) > MAX_NAME_CHARS:
+            raise ValueError(f"This name is too long, keep it to {MAX_NAME_CHARS} characters.")
+        return value
 
     @model_validator(mode="after")
     def unique_subagents(self) -> "AgentSpec":
