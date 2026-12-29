@@ -12,6 +12,8 @@ from ddgs import DDGS
 from ddgs.exceptions import DDGSException
 from langchain_core.tools import tool
 
+from app.infrastructures.web_client import public_client
+
 HTTP_TIMEOUT = 20.0
 MAX_PAGE_CHARS = 6000
 SEARCH_TIMEOUT = 10
@@ -81,11 +83,11 @@ def current_time() -> str:
 @tool
 async def fetch_url(url: str) -> str:
     """Download a web page and return its readable text, truncated."""
-    async with httpx.AsyncClient(timeout=HTTP_TIMEOUT, follow_redirects=True) as client:
+    async with public_client() as client:
         try:
             response = await client.get(url, headers={"User-Agent": USER_AGENT})
             response.raise_for_status()
-        except httpx.HTTPError as exc:
+        except (httpx.HTTPError, httpx.InvalidURL) as exc:
             return f"error: {exc}"
     return PageText.from_html(response.text)
 

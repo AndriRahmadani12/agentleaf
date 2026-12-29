@@ -4,7 +4,7 @@ import pytest
 from ddgs.exceptions import DDGSException
 
 from app.services.builder import tools
-from app.services.builder.tools import PageText, SafeCalculator, calculator, web_search
+from app.services.builder.tools import PageText, SafeCalculator, calculator, fetch_url, web_search
 
 
 class FakeSearch:
@@ -60,6 +60,13 @@ def test_calculator_refuses_what_it_cannot_work_out(expression: str) -> None:
 
 def test_calculator_still_handles_large_powers() -> None:
     assert calculator.invoke({"expression": "2 ** 1000"}) == str(2**1000)
+
+
+@pytest.mark.parametrize(
+    "url", ["http://127.0.0.1:8543/api/v1/agents", "http://[::1]/", "file:///etc/passwd", "http://["]
+)
+async def test_fetch_url_reports_addresses_it_will_not_open(url: str) -> None:
+    assert (await fetch_url.ainvoke({"url": url})).startswith("error:")
 
 
 def test_page_text_strips_markup_and_truncates() -> None:
