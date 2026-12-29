@@ -1,0 +1,169 @@
+import type { Edge, Node } from "@xyflow/react";
+
+import { MAIN_ID, subId, toolId } from "./spec";
+import type { AgentSpec, Layout, Position, RunEvent, ToolInfo } from "./types";
+
+export type NodeKind = "main" | "subagent" | "tool";
+
+interface NodeText {
+  title: string;
+  detail: string;
+  meta?: string;
+}
+
+export interface FlowNodeData extends NodeText, Record<string, unknown> {
+  kind: NodeKind;
+  active: boolean;
+}
+
+export type FlowNode = Node<FlowNodeData, NodeKind>;
+
+export interface Measured {
+  width: number;
+  height: number;
+}
+
+interface GraphInput {
+  spec: AgentSpec;
+  layout: Layout;
+  catalog: ToolInfo[];
+  measured: Record<string, Measured>;
+  selectedId: string | null;
+  active: Set<string>;
+}
+
+const SUB_GAP = 280;
+const TOOL_GAP = 210;
+const ROW = { tools_above: -190, main: 0, subagents: 260, tools_below: 540 };
+
+function centeredRow(count: number, gap: number, y: number, width: number): Position[] {
+  return Array.from({ length: count }, (_, i) => ({ x: (i - (count - 1) / 2) * gap - width / 2, y }));
+}
+
+export function toolNames(spec: AgentSpec, layout: Layout): string[] {
+  const assigned = [spec.tools, ...spec.subagents.map((s) => s.tools)].flat();
+  const loose = Object.keys(layout)
+    .filter((key) => key.startsWith("tool:"))
+    .map((key) => key.slice(5));
+  return [...new Set([...assigned, ...loose])];
+}
+
+export function defaultPositions(spec: AgentSpec, tools: string[]): Layout {
+  const mainOnly = tools.filter((t) => spec.tools.includes(t) && !spec.subagents.some((s) => s.tools.includes(t)));
+  const below = tools.filter((t) => !mainOnly.includes(t));
+  const positions: Layout = { [MAIN_ID]: { x: -140, y: ROW.main } };
+  centeredRow(spec.subagents.length, SUB_GAP, ROW.subagents, 240).forEach((p, i) => {
+    positions[subId(spec.subagents[i].name)] = p;
+  });
+  centeredRow(mainOnly.length, TOOL_GAP, ROW.tools_above, 180).forEach((p, i) => {
+    positions[toolId(mainOnly[i])] = p;
+  });
+  centeredRow(below.length, TOOL_GAP, ROW.tools_below, 180).forEach((p, i) => {
+    positions[toolId(below[i])] = p;
+  });
+  return positions;
+}
+
+const ROW_TOLERANCE = 120;
+
+/**
+ * Saved positions win. A node without one (added by a revision, say) goes to the right of the
+ * nodes already sitting in its default row, so it never lands on top of something the user placed.
+ */
+export function placeNodes(ids: string[], layout: Layout, defaults: Layout): Layout {
+  if (!ids.some((id) => id in layout)) return Object.fromEntries(ids.map((id) => [id, defaults[id]]));
+  const placed: Layout = Object.fromEntries(ids.filter((id) => id in layout).map((id) => [id, layout[id]]));
+  for (const id of ids.filter((id) => !(id in layout))) {
+    const row = defaults[id].y;
+    const gap = id.startsWith("tool:") ? TOOL_GAP : SUB_GAP;
+    const rightmost = Math.max(
+      ...Object.values(placed)
+        .filter((p) => Math.abs(p.y - row) < ROW_TOLERANCE)
+        .map((p) => p.x),
+    );
+    placed[id] = Number.isFinite(rightmost) ? { x: rightmost + gap, y: row } : defaults[id];
+  }
+  return placed;
+}
+
+function firstLine(text: string, fallback: string): string {
+  return text.trim().split("\n")[0] || fallback;
+}
+
+export function buildGraph({ spec, layout, catalog, measured, selectedId, active }: GraphInput) {
+  const tools = toolNames(spec, layout);
+  const ids = [MAIN_ID, ...spec.subagents.map((s) => subId(s.name)), ...tools.map(toolId)];
+  const positions = placeNodes(ids, layout, defaultPositions(spec, tools));
+  const position = (id: string) => positions[id];
+  const node = (id: string, type: NodeKind, data: NodeText): FlowNode => ({
+    id,
+    type,
+    position: position(id),
+    data: { ...data, kind: type, active: active.has(id) },
+    selected: id === selectedId,
+    deletable: type !== "main",
+    measured: measured[id],
+  });
+
+  const nodes: FlowNode[] = [
+    node(MAIN_ID, "main", {
+      title: spec.name,
+      detail: firstLine(spec.description, "No description yet"),
+      meta: spec.planning ? "Plans with a todo list" : undefined,
+    }),
+    ...spec.subagents.map((s) =>
+      node(subId(s.name), "subagent", { title: s.name, detail: firstLine(s.description, "Say when to delegate here") }),
+    ),
+    ...tools.map((t) =>
+      node(toolId(t), "tool", {
+        title: t,
+        detail: catalog.find((c) => c.name === t)?.description ?? "Not in the tool catalog",
+      }),
+    ),
+  ];
+
+  const delegation: Edge[] = spec.subagents.map((s) => ({
+    id: `delegate:${s.name}`,
+    source: MAIN_ID,
+    sourceHandle: "delegate",
+    target: subId(s.name),
+    targetHandle: "delegate",
+    deletable: false,
+    className: "edge-delegate",
+    animated: active.has(subId(s.name)),
+  }));
+
+  const usage = (agentNodeId: string, agentTools: string[]): Edge[] =>
+    agentTools.map((t) => {
+      const fromAbove = position(toolId(t)).y < position(agentNodeId).y;
+      return {
+        id: `uses:${agentNodeId}:${t}`,
+        source: toolId(t),
+        sourceHandle: fromAbove ? "down" : "up",
+        target: agentNodeId,
+        targetHandle: "tools",
+        className: "edge-tool",
+        animated: active.has(toolId(t)) && active.has(agentNodeId),
+      };
+    });
+
+  const edges = [
+    ...delegation,
+    ...usage(MAIN_ID, spec.tools),
+    ...spec.subagents.flatMap((s) => usage(subId(s.name), s.tools)),
+  ];
+  return { nodes, edges };
+}
+
+export function activityFrom(events: RunEvent[], running: boolean): Set<string> {
+  const active = new Set<string>();
+  if (!running) return active;
+  active.add(MAIN_ID);
+  for (const event of events) {
+    if (event.type === "delegate" && event.subagent) active.add(subId(event.subagent));
+    if (event.type === "report" && event.subagent) active.delete(subId(event.subagent));
+    if (event.type === "tool_call" && event.tool) active.add(toolId(event.tool));
+    if ((event.type === "tool_result" || event.type === "document") && event.tool) active.delete(toolId(event.tool));
+  }
+  return active;
+}
