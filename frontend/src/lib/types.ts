@@ -40,6 +40,23 @@ export interface AgentRead extends AgentSummary {
 export interface ToolInfo {
   name: string;
   description: string;
+  /** MCP server the tool comes from, null for a built in tool. */
+  server: string | null;
+}
+
+export interface McpServerDraft {
+  name: string;
+  url: string;
+  token?: string;
+}
+
+export interface McpServer {
+  id: string;
+  name: string;
+  url: string;
+  has_token: boolean;
+  tools: { name: string; description: string }[];
+  updated_at: string;
 }
 
 export type RunEventType =
@@ -60,12 +77,18 @@ export interface DocumentSummary {
   agent_id: string;
   thread_id: string;
   title: string;
+  kind: "markdown" | "spreadsheet";
   /** Subagent name, or null when the main agent wrote it. */
   author: string | null;
   updated_at: string;
 }
 
+export interface SpreadsheetContent {
+  sheets: { name: string; columns: string[]; rows: (string | number | boolean | null)[][] }[];
+}
+
 export interface DocumentRead extends DocumentSummary {
+  /** Markdown, or SpreadsheetContent as JSON for a spreadsheet. */
   content: string;
   created_at: string;
 }

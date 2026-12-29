@@ -5,6 +5,8 @@ import type {
   DocumentRead,
   DocumentSummary,
   Layout,
+  McpServer,
+  McpServerDraft,
   RunEvent,
   ToolInfo,
 } from "./types";
@@ -54,6 +56,22 @@ class ApiClient {
 
   listTools() {
     return this.request<ToolInfo[]>("/tools");
+  }
+
+  listMcpServers() {
+    return this.request<McpServer[]>("/mcp-servers");
+  }
+
+  createMcpServer(draft: McpServerDraft) {
+    return this.request<McpServer>("/mcp-servers", { method: "POST", body: draft });
+  }
+
+  refreshMcpServer(id: string) {
+    return this.request<McpServer>(`/mcp-servers/${id}/refresh`, { method: "POST" });
+  }
+
+  deleteMcpServer(id: string) {
+    return this.request<void>(`/mcp-servers/${id}`, { method: "DELETE" });
   }
 
   async streamRun(
