@@ -1,12 +1,10 @@
-import re
 from datetime import datetime
 from typing import Any
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, HttpUrl, SecretStr, field_validator
 
-NON_SLUG = re.compile(r"[^a-z0-9]+")
-MAX_NAME_CHARS = 24
+from app.schemas.common import short_slug
 
 
 class McpServerCreate(BaseModel):
@@ -17,12 +15,7 @@ class McpServerCreate(BaseModel):
     @field_validator("name")
     @classmethod
     def slugify(cls, value: str) -> str:
-        slug = NON_SLUG.sub("-", value.lower()).strip("-")
-        if not slug:
-            raise ValueError("Give the server a name made of letters or digits.")
-        if len(slug) > MAX_NAME_CHARS:
-            raise ValueError(f"This name is too long, keep it to {MAX_NAME_CHARS} characters.")
-        return slug
+        return short_slug(value)
 
 
 class McpToolDefinition(BaseModel):
