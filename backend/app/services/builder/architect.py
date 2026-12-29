@@ -26,6 +26,10 @@ Design rules:
   to delegate to each subagent.
 - Use only tools from this catalog, and give each agent only the tools it needs:
 {catalog}
+- When an agent should hand the user a report, brief, plan, article or any other
+  deliverable, give that agent write_document so the result is saved for the user.
+  If a subagent saves it, the main agent instructions say that subagent saves the
+  document, so the main agent never tries to save it again.
 - Turn planning on for multi step work.
 - Write everything in the language of the user's request."""
 
