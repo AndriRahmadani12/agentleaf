@@ -80,7 +80,7 @@ Web search, page reading, Wikipedia, a calculator, documents and spreadsheets ar
 
 ![Two tools from the Context7 MCP server are ticked and grow on the docs-reviewer subagent](docs/images/mcp.gif)
 
-Pick which agent gets which tool. If an agent keeps reaching for another one, say so in its instructions, for example "Start with Context7".
+Pick which agent gets which tool. Agents tend to skip a tool nobody told them about, so agentleaf offers to add it to that agent's instructions for you.
 
 The catalog shows every server you connected and what it offers:
 

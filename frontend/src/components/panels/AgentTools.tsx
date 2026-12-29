@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { ToolIcon } from "@/components/catalog/ToolIcon";
 import { toolLook } from "@/lib/toolProfiles";
+import { toolList } from "@/lib/toolMention";
 import { toolLabel, toolServer } from "@/lib/tools";
 import type { ToolInfo } from "@/lib/types";
 
@@ -14,10 +15,13 @@ interface AgentToolsProps {
   agent: string;
   catalog: ToolInfo[];
   selected: string[];
+  /** Tools just added that the agent's instructions do not name yet. */
+  unmentioned: string[];
+  onMention: () => void;
   onToggle: (tool: string, on: boolean) => void;
 }
 
-export function AgentTools({ agent, catalog, selected, onToggle }: AgentToolsProps) {
+export function AgentTools({ agent, catalog, selected, unmentioned, onMention, onToggle }: AgentToolsProps) {
   const [picking, setPicking] = useState(false);
   const known = new Set(catalog.map((t) => t.name));
 
@@ -50,6 +54,14 @@ export function AgentTools({ agent, catalog, selected, onToggle }: AgentToolsPro
           );
         })}
       </ul>
+      {unmentioned.length > 0 && (
+        <div className="tool-mention" role="status">
+          <p>Agents often skip a tool their instructions do not name. Tell this one to use {toolList(unmentioned)}?</p>
+          <button className="button" type="button" onClick={onMention}>
+            Add to instructions
+          </button>
+        </div>
+      )}
       <div className="panel-actions">
         <button className="button quiet" type="button" onClick={() => setPicking(true)}>
           Add tools

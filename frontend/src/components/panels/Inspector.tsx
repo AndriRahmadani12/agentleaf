@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { MAIN_ID, agentKeyOf, toolsOf } from "@/lib/spec";
+import { mentionTools, unmentionedTools } from "@/lib/toolMention";
 import { toolLabel } from "@/lib/tools";
 import type { AgentSpec, ModelCatalog, SubAgentSpec, ToolInfo } from "@/lib/types";
 
@@ -16,6 +17,8 @@ interface InspectorProps {
   catalog: ToolInfo[];
   models: ModelCatalog;
   selectedId: string;
+  /** Tools given to any agent since the page opened. */
+  newTools: string[];
   onSpec: (update: (spec: AgentSpec) => AgentSpec) => void;
   onToggleTool: (agentKey: string, tool: string, on: boolean) => void;
   onRenameSubagent: (from: string, to: string) => string | null;
@@ -32,7 +35,30 @@ export function Inspector(props: InspectorProps) {
   return <MainInspector {...props} />;
 }
 
-function MainInspector({ spec, catalog, models, onSpec, onToggleTool, onDeleteAgent }: InspectorProps) {
+function useToolMention(
+  agent: Pick<SubAgentSpec, "instructions" | "tools">,
+  newTools: string[],
+  onChange: (instructions: string) => void,
+) {
+  const field = useRef<HTMLTextAreaElement>(null);
+  const unmentioned = unmentionedTools(
+    agent.instructions,
+    agent.tools.filter((t) => newTools.includes(t)),
+  );
+  function onMention() {
+    onChange(mentionTools(agent.instructions, unmentioned));
+    // after the new text has rendered, so the reader lands on it
+    requestAnimationFrame(() => {
+      field.current?.focus();
+      field.current?.scrollTo(0, field.current.scrollHeight);
+    });
+  }
+  return { field, unmentioned, onMention };
+}
+
+function MainInspector({ spec, catalog, models, newTools, onSpec, onToggleTool, onDeleteAgent }: InspectorProps) {
+  const setInstructions = (instructions: string) => onSpec((s) => ({ ...s, instructions }));
+  const { field, unmentioned, onMention } = useToolMention(spec, newTools, setInstructions);
   const defaultModel = models.default_ref ?? models.env_model;
   return (
     <>
@@ -63,8 +89,9 @@ function MainInspector({ spec, catalog, models, onSpec, onToggleTool, onDeleteAg
         <textarea
           className="textarea prose"
           rows={14}
+          ref={field}
           value={spec.instructions}
-          onChange={(e) => onSpec((s) => ({ ...s, instructions: e.target.value }))}
+          onChange={(e) => setInstructions(e.target.value)}
         />
       </label>
       <ModelField
@@ -88,6 +115,8 @@ function MainInspector({ spec, catalog, models, onSpec, onToggleTool, onDeleteAg
         agent={spec.name}
         catalog={catalog}
         selected={spec.tools}
+        unmentioned={unmentioned}
+        onMention={onMention}
         onToggle={(tool, on) => onToggleTool(MAIN_ID, tool, on)}
       />
       <hr />
@@ -104,6 +133,7 @@ function SubagentInspector({
   subagent,
   catalog,
   models,
+  newTools,
   onSpec,
   onToggleTool,
   onRenameSubagent,
@@ -117,6 +147,9 @@ function SubagentInspector({
 
   const patch = (update: Partial<SubAgentSpec>) =>
     onSpec((s) => ({ ...s, subagents: s.subagents.map((x) => (x.name === subagent.name ? { ...x, ...update } : x)) }));
+  const { field, unmentioned, onMention } = useToolMention(subagent, newTools, (instructions) =>
+    patch({ instructions }),
+  );
 
   function commitName() {
     const problem = onRenameSubagent(subagent.name, name);
@@ -155,6 +188,7 @@ function SubagentInspector({
         <textarea
           className="textarea prose"
           rows={12}
+          ref={field}
           value={subagent.instructions}
           onChange={(e) => patch({ instructions: e.target.value })}
         />
@@ -169,6 +203,8 @@ function SubagentInspector({
         agent={subagent.name}
         catalog={catalog}
         selected={subagent.tools}
+        unmentioned={unmentioned}
+        onMention={onMention}
         onToggle={(tool, on) => onToggleTool(subagent.name, tool, on)}
       />
       <hr />

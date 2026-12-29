@@ -60,6 +60,7 @@ function WorkspaceInner({ id }: { id: string }) {
   const { spec, layout, catalog, setSpec, setLayout } = draft;
   const [selectedId, setSelectedId] = useState<string>(MAIN_ID);
   const [tab, setTab] = useState<Tab>("edit");
+  const [newTools, setNewTools] = useState<string[]>([]);
   const [measured, setMeasured] = useState<Record<string, Measured>>({});
 
   const active = useMemo(() => activityFrom(run.latest, run.running), [run.latest, run.running]);
@@ -102,8 +103,10 @@ function WorkspaceInner({ id }: { id: string }) {
   );
 
   const toggleTool = useCallback(
-    (agentKey: string, tool: string, on: boolean) =>
-      setSpec((s) => (on ? assignTool(s, agentKey, tool) : unassignTool(s, agentKey, tool))),
+    (agentKey: string, tool: string, on: boolean) => {
+      setSpec((s) => (on ? assignTool(s, agentKey, tool) : unassignTool(s, agentKey, tool)));
+      if (on) setNewTools((all) => [...new Set([...all, tool])]);
+    },
     [setSpec],
   );
 
@@ -150,9 +153,11 @@ function WorkspaceInner({ id }: { id: string }) {
   const connectTool = useCallback(
     (toolNodeId: string, agentNodeId: string) => {
       const agentKey = agentKeyOf(agentNodeId);
-      if (agentKey) toggleTool(agentKey, toolNodeId.slice(5), true);
+      if (!agentKey) return;
+      toggleTool(agentKey, toolNodeId.slice(5), true);
+      select(agentNodeId);
     },
-    [toggleTool],
+    [toggleTool, select],
   );
 
   async function deleteAgent() {
@@ -249,6 +254,7 @@ function WorkspaceInner({ id }: { id: string }) {
                   catalog={catalog}
                   models={draft.models}
                   selectedId={selectedId}
+                  newTools={newTools}
                   onSpec={setSpec}
                   onToggleTool={toggleTool}
                   onRenameSubagent={renameSubagent}

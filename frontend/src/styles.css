@@ -1657,6 +1657,16 @@ a.button {
   border-radius: 50%;
 }
 
+.tool-mention {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding: 12px 14px;
+  border-left: 2px solid var(--leaf);
+  background: var(--paper);
+  font-size: var(--t15);
+}
+
 .agent-tool-name {
   overflow-wrap: anywhere;
   line-height: 1.3;
