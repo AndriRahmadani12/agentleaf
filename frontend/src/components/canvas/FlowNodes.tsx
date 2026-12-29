@@ -15,7 +15,11 @@ function NodeBody({ data }: Pick<NodeProps<FlowNode>, "data">) {
       </div>
       <div className="node-title">{data.title}</div>
       {data.kind !== "tool" && <div className="node-detail">{data.detail}</div>}
-      {data.meta && <div className="node-detail">{data.meta}</div>}
+      {data.notes?.map((note) => (
+        <div key={note} className="node-detail">
+          {note}
+        </div>
+      ))}
     </div>
   );
 }

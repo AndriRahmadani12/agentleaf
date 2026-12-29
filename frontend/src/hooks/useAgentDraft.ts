@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { api } from "@/lib/api";
-import type { AgentRead, AgentSpec, Layout, ToolInfo } from "@/lib/types";
+import type { AgentRead, AgentSpec, Layout, ModelCatalog, ToolInfo } from "@/lib/types";
 
 export type SaveState = "saved" | "dirty" | "saving";
 
@@ -12,6 +12,7 @@ export function useAgentDraft(id: string) {
   const [spec, setSpecState] = useState<AgentSpec | null>(null);
   const [layout, setLayoutState] = useState<Layout>({});
   const [catalog, setCatalog] = useState<ToolInfo[]>([]);
+  const [models, setModels] = useState<ModelCatalog>({ default_ref: null, env_model: null, models: [] });
   const [saveState, setSaveState] = useState<SaveState>("saved");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -24,10 +25,11 @@ export function useAgentDraft(id: string) {
   }, []);
 
   useEffect(() => {
-    Promise.all([api.getAgent(id), api.listTools()]).then(
-      ([loaded, tools]) => {
+    Promise.all([api.getAgent(id), api.listTools(), api.listModels()]).then(
+      ([loaded, tools, allModels]) => {
         adopt(loaded);
         setCatalog(tools);
+        setModels(allModels);
       },
       (err: Error) => setError(err.message),
     );
@@ -83,7 +85,22 @@ export function useAgentDraft(id: string) {
     await api.deleteAgent(id);
   }, [id]);
 
-  return { agent, spec, layout, catalog, saveState, busy, error, setError, setSpec, setLayout, save, revise, remove };
+  return {
+    agent,
+    spec,
+    layout,
+    catalog,
+    models,
+    saveState,
+    busy,
+    error,
+    setError,
+    setSpec,
+    setLayout,
+    save,
+    revise,
+    remove,
+  };
 }
 
 export type AgentDraft = ReturnType<typeof useAgentDraft>;
