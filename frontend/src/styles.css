@@ -1066,6 +1066,11 @@ mark {
   margin: 6px 0 0;
 }
 
+/* lines up with the entry text, past the margin rule */
+.run-usage {
+  margin: 6px 0 0 106px;
+}
+
 .entry.answer .entry-body {
   white-space: pre-wrap;
 }

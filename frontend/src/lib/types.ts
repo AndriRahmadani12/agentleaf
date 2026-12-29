@@ -100,7 +100,23 @@ export interface ModelCatalog {
 }
 
 export type RunEventType =
-  "plan" | "delegate" | "tool_call" | "tool_result" | "document" | "report" | "message" | "answer" | "error" | "done";
+  | "plan"
+  | "delegate"
+  | "tool_call"
+  | "tool_result"
+  | "document"
+  | "report"
+  | "message"
+  | "answer"
+  | "usage"
+  | "stopped"
+  | "error"
+  | "done";
+
+export interface TokenUsage {
+  input: number;
+  output: number;
+}
 
 export interface TodoItem {
   content: string;
@@ -142,5 +158,6 @@ export interface RunEvent {
   args?: Record<string, unknown>;
   todos?: TodoItem[];
   document?: DocumentRef;
+  usage?: TokenUsage;
   at: string;
 }
