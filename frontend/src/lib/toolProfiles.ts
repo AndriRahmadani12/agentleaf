@@ -1,7 +1,8 @@
+import { toolServer } from "./tools";
 import type { ToolInfo } from "./types";
 
 export type Purpose = "find" | "calculate" | "write";
-export type IconName = "search" | "book" | "page" | "sum" | "clock" | "pen" | "table";
+export type IconName = "search" | "book" | "page" | "sum" | "clock" | "pen" | "table" | "plug";
 
 export interface ToolProfile {
   title: string;
@@ -58,4 +59,26 @@ const PROFILES: Record<string, ToolProfile> = {
 
 export function profileOf(tool: ToolInfo): ToolProfile {
   return PROFILES[tool.name] ?? { title: tool.name, text: tool.description, purpose: "find", icon: "page" };
+}
+
+export interface ToolBadge {
+  title: string;
+  icon: IconName;
+}
+
+/** One badge per built in tool and one per MCP server, however many of its tools are used. */
+export function toolBadges(names: string[]): ToolBadge[] {
+  const servers = new Set(names.map(toolServer).filter((server) => server !== null));
+  return [
+    ...names
+      .filter((name) => !toolServer(name))
+      .map((name) => PROFILES[name] ?? { title: name, icon: "page" as const }),
+    ...[...servers].map((title) => ({ title, icon: "plug" as const })),
+  ];
+}
+
+/** What the agent is for: writing wins over finding, finding over calculating. */
+export function mainPurpose(names: string[]): Purpose | null {
+  const purposes = names.map((name) => PROFILES[name]?.purpose ?? "find");
+  return (["write", "find", "calculate"] as const).find((purpose) => purposes.includes(purpose)) ?? null;
 }

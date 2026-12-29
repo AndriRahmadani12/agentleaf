@@ -11,6 +11,11 @@ export function toolLabel(name: string): string {
   return at > 0 ? name.slice(at + SEPARATOR.length) : name;
 }
 
+export function toolServer(name: string): string | null {
+  const at = name.indexOf(SEPARATOR);
+  return at > 0 ? name.slice(0, at) : null;
+}
+
 export interface ToolGroup {
   title: string;
   tools: ToolInfo[];

@@ -27,6 +27,7 @@ export interface AgentSummary {
   description: string;
   subagent_count: number;
   tool_count: number;
+  tool_names: string[];
   updated_at: string;
 }
 

@@ -7,12 +7,13 @@ const PATHS: Record<IconName, string> = {
   sum: "M17.5 7V4.5h-11L13 12l-6.5 7.5h11V17",
   clock: "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16ZM12 7.5V12l3 2",
   pen: "M4.5 19.5l1-4.5L16 4.5l3.5 3.5L9 18.5l-4.5 1ZM13.5 7l3.5 3.5",
+  plug: "M9 3.5V8M15 3.5V8M6.5 8h11v3.5a5.5 5.5 0 0 1-11 0V8ZM12 17v3.5",
   table: "M4 5h16v14H4V5ZM4 10h16M4 14.5h16M10 5v14",
 };
 
-export function ToolIcon({ name }: { name: IconName }) {
+export function ToolIcon({ name, size = 24 }: { name: IconName; size?: number }) {
   return (
-    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">
       <path
         d={PATHS[name]}
         fill="none"
