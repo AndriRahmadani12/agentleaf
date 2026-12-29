@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { useCatalog } from "@/hooks/useCatalog";
-import { MCP_SUGGESTIONS } from "@/lib/mcpSuggestions";
+import { MCP_SUGGESTIONS, type McpSuggestion } from "@/lib/mcpSuggestions";
 import { profileOf, type Purpose } from "@/lib/toolProfiles";
 
 import { ConnectServer } from "./ConnectServer";
@@ -26,7 +26,7 @@ export function CatalogView() {
   const { tools, servers, error, add, refresh, remove } = useCatalog();
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
-  const [connecting, setConnecting] = useState(false);
+  const [connecting, setConnecting] = useState<{ suggestion?: McpSuggestion } | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
 
   const needle = query.trim().toLowerCase();
@@ -44,9 +44,10 @@ export function CatalogView() {
   const shownServers = (servers ?? []).filter(
     (s) => serversVisible && matches(s.name, s.url, ...s.tools.map((t) => t.name)),
   );
+  // the API stores normalized URLs, https://host becomes https://host/
   const connectedUrls = new Set(servers?.map((s) => s.url));
   const suggestions = MCP_SUGGESTIONS.filter(
-    (s) => serversVisible && !connectedUrls.has(s.url) && matches(s.title, s.text),
+    (s) => serversVisible && !connectedUrls.has(new URL(s.url).href) && matches(s.title, s.text),
   );
   const open = servers?.find((s) => s.id === openId);
 
@@ -57,7 +58,7 @@ export function CatalogView() {
           <h1>Catalog</h1>
           <p>Tools your agents can pick up. Open an agent to hand it one.</p>
         </div>
-        <button className="button" type="button" onClick={() => setConnecting(true)} disabled={!servers}>
+        <button className="button" type="button" onClick={() => setConnecting({})} disabled={!servers}>
           Connect a server
         </button>
       </header>
@@ -82,7 +83,7 @@ export function CatalogView() {
       {error && <p className="error">{error}</p>}
       {!error && !servers && <span className="status busy">Loading the catalog</span>}
 
-      {servers && shownServers.length + suggestions.length > 0 && (
+      {shownServers.length > 0 && (
         <section className="catalog-section" aria-labelledby="mcp-title">
           <h2 id="mcp-title">MCP servers</h2>
           <ul className="folders">
@@ -97,9 +98,6 @@ export function CatalogView() {
                 onOpen={() => setOpenId(server.id)}
               />
             ))}
-            {suggestions.map((s) => (
-              <SuggestionFolder key={s.url} suggestion={s} onAdd={add} />
-            ))}
           </ul>
         </section>
       )}
@@ -113,11 +111,28 @@ export function CatalogView() {
           </ul>
         </section>
       )}
+      {servers && suggestions.length > 0 && (
+        <section className="catalog-section" aria-labelledby="suggestions-title">
+          <h2 id="suggestions-title">More servers to connect</h2>
+          <ul className="folders">
+            {suggestions.map((s) => (
+              <SuggestionFolder
+                key={s.url}
+                suggestion={s}
+                onAdd={add}
+                onAskToken={() => setConnecting({ suggestion: s })}
+              />
+            ))}
+          </ul>
+        </section>
+      )}
       {servers && shownServers.length + suggestions.length + shownTools.length === 0 && (
         <p className="hint">Nothing here matches. Try another word, or connect a server that has it.</p>
       )}
 
-      {connecting && <ConnectServer onAdd={add} onClose={() => setConnecting(false)} />}
+      {connecting && (
+        <ConnectServer suggestion={connecting.suggestion} onAdd={add} onClose={() => setConnecting(null)} />
+      )}
       {open && <ServerDrawer server={open} onRefresh={refresh} onRemove={remove} onClose={() => setOpenId(null)} />}
     </>
   );

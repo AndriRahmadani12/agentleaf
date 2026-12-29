@@ -8,9 +8,10 @@ import type { McpServerDraft } from "@/lib/types";
 interface SuggestionFolderProps {
   suggestion: McpSuggestion;
   onAdd: (draft: McpServerDraft) => Promise<void>;
+  onAskToken: () => void;
 }
 
-export function SuggestionFolder({ suggestion, onAdd }: SuggestionFolderProps) {
+export function SuggestionFolder({ suggestion, onAdd, onAskToken }: SuggestionFolderProps) {
   const [connecting, setConnecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -42,7 +43,7 @@ export function SuggestionFolder({ suggestion, onAdd }: SuggestionFolderProps) {
             type="button"
             disabled={connecting}
             aria-label={`Connect ${suggestion.title}`}
-            onClick={connect}
+            onClick={suggestion.tokenUrl ? onAskToken : connect}
           >
             Connect
           </button>
