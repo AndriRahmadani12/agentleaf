@@ -2,17 +2,19 @@
 
 import { useState } from "react";
 
+import { Modal } from "@/components/Modal";
 import type { McpServer } from "@/lib/types";
 
 import { ToolList } from "./ToolList";
 
-interface McpServerEntryProps {
+interface ServerDrawerProps {
   server: McpServer;
   onRefresh: (id: string) => Promise<void>;
   onRemove: (id: string) => Promise<void>;
+  onClose: () => void;
 }
 
-export function McpServerEntry({ server, onRefresh, onRemove }: McpServerEntryProps) {
+export function ServerDrawer({ server, onRefresh, onRemove, onClose }: ServerDrawerProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -33,30 +35,28 @@ export function McpServerEntry({ server, onRefresh, onRemove }: McpServerEntryPr
   }
 
   return (
-    <article className="mcp-server">
-      <div className="mcp-server-head">
-        <h3>{server.name}</h3>
+    <Modal title={server.name} drawer onClose={onClose}>
+      <div className="modal-body">
+        <p className="agent-meta">
+          <span className="mcp-url">{server.url}</span>
+          {server.has_token && <span>Uses an access token</span>}
+        </p>
         <div className="panel-actions">
-          {busy && <span className="status busy">Working</span>}
-          <button className="link-button" type="button" disabled={busy} onClick={() => run(onRefresh)}>
+          <button className="button quiet" type="button" disabled={busy} onClick={() => run(onRefresh)}>
             Refresh tools
           </button>
-          <button className="link-button" type="button" disabled={busy} onClick={remove}>
+          <button className="button danger" type="button" disabled={busy} onClick={remove}>
             Remove
           </button>
+          {busy && <span className="status busy">Working</span>}
         </div>
-      </div>
-      <p className="agent-meta">
-        <span className="mcp-url">{server.url}</span>
-        {server.has_token && <span>Uses an access token</span>}
-      </p>
-      {error && <p className="error">{error}</p>}
-      <details>
-        <summary>
-          {server.tools.length} {server.tools.length === 1 ? "tool" : "tools"}
-        </summary>
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
         <ToolList tools={server.tools} />
-      </details>
-    </article>
+      </div>
+    </Modal>
   );
 }

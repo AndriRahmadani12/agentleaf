@@ -9,6 +9,12 @@
   --correction: #a3233a;
   --pass: #2f6b4f;
   --on-ink: #fbfcfd;
+  --tint-find: #dbe5f4;
+  --on-tint-find: #27498a;
+  --tint-calculate: #f6e9b8;
+  --on-tint-calculate: #6b5310;
+  --tint-write: #d5e8dd;
+  --on-tint-write: #24573f;
 
   --serif: var(--font-newsreader), Georgia, serif;
   --sans: var(--font-instrument), system-ui, sans-serif;
@@ -38,6 +44,12 @@
     --correction: #e27088;
     --pass: #73bd96;
     --on-ink: #151c2c;
+    --tint-find: #263654;
+    --on-tint-find: #a9c3f2;
+    --tint-calculate: #40391f;
+    --on-tint-calculate: #ecd577;
+    --tint-write: #213d34;
+    --on-tint-write: #8fd0ae;
     color-scheme: dark;
   }
 }
@@ -53,6 +65,12 @@
   --correction: #e27088;
   --pass: #73bd96;
   --on-ink: #151c2c;
+  --tint-find: #263654;
+  --on-tint-find: #a9c3f2;
+  --tint-calculate: #40391f;
+  --on-tint-calculate: #ecd577;
+  --tint-write: #213d34;
+  --on-tint-write: #8fd0ae;
   color-scheme: dark;
 }
 
@@ -283,6 +301,9 @@ mark {
 }
 
 .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-family: var(--serif);
   font-size: var(--t17);
 }
@@ -1045,12 +1066,13 @@ a.button {
   margin: 20px 0;
 }
 
-/* catalog */
+/* main menu */
 
 .site-nav {
   display: flex;
-  gap: 20px;
+  gap: 24px;
   flex: 1;
+  margin-left: 24px;
 }
 
 .site-nav a {
@@ -1069,16 +1091,253 @@ a.button {
   border-bottom-color: var(--ink);
 }
 
+/* catalog */
+
 .catalog {
   display: grid;
-  gap: 40px;
-  min-width: 0;
-  max-width: 72ch;
+  gap: 32px;
+  padding-block: 48px 80px;
+}
+
+.catalog-head,
+.catalog-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 32px;
+}
+
+.catalog-head p {
+  font-family: var(--serif);
+  font-size: var(--t21);
+  color: var(--graphite);
+  margin-top: 8px;
+}
+
+.catalog-bar {
+  align-items: center;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.catalog-bar .input {
+  width: min(100%, 300px);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.filters button {
+  font: inherit;
+  color: var(--graphite);
+  background: none;
+  border: none;
+  border-radius: var(--radius);
+  padding: 7px 12px;
+  cursor: pointer;
+}
+
+.filters button:hover {
+  color: var(--ink);
+}
+
+.filters button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--on-ink);
 }
 
 .catalog-section {
   display: grid;
-  gap: 12px;
+  gap: 16px;
+}
+
+.folders,
+.tool-cards,
+.slips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.folders {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: 24px;
+}
+
+.folder {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr;
+}
+
+.folder-tab {
+  position: relative;
+  z-index: 1;
+  justify-self: start;
+  max-width: 85%;
+  margin-bottom: -1px;
+  padding: 9px 18px 7px;
+  font-size: var(--t17);
+  overflow-wrap: anywhere;
+  background: var(--sheet);
+  border: 1px solid var(--edge);
+  border-bottom: none;
+  border-radius: 8px 8px 0 0;
+}
+
+.folder-body {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 18px;
+  padding: 18px;
+  background: var(--sheet);
+  border: 1px solid var(--edge);
+  border-radius: 0 var(--radius) var(--radius) var(--radius);
+}
+
+.folder {
+  --edge: var(--rule);
+}
+
+/* the sheets filed behind a connected server */
+.folder:not(.empty) .folder-body {
+  box-shadow:
+    4px 4px 0 -1px var(--sheet),
+    4px 4px 0 0 var(--rule),
+    8px 8px 0 -1px var(--sheet),
+    8px 8px 0 0 var(--rule);
+}
+
+.folder-tab button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* the whole folder opens, not only its name */
+.folder-tab button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.folder:not(.empty) .folder-tab {
+  position: static;
+}
+
+.folder:not(.empty):hover,
+.folder:not(.empty):focus-within {
+  --edge: var(--ink);
+}
+
+.folder.empty {
+  --edge: color-mix(in srgb, var(--graphite) 55%, var(--paper));
+}
+
+.folder.empty .folder-tab,
+.folder.empty .folder-body {
+  background: var(--paper);
+  border-style: dashed;
+}
+
+.folder.empty .folder-tab {
+  border-bottom: none;
+}
+
+.folder.empty .folder-body > p:first-child {
+  color: var(--graphite);
+}
+
+.folder-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-height: 38px;
+}
+
+.mcp-url {
+  color: var(--graphite);
+  font-size: var(--t13);
+  overflow-wrap: anywhere;
+}
+
+.slips {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: start;
+  gap: 6px;
+}
+
+.slips li {
+  font-size: var(--t13);
+  padding: 3px 8px;
+  background: var(--paper);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+}
+
+.slips .more {
+  background: none;
+  color: var(--graphite);
+}
+
+.tool-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: 16px 24px;
+}
+
+.tool-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 16px;
+  padding: 18px;
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+}
+
+.tool-card h3 {
+  overflow-wrap: anywhere;
+}
+
+.tool-card p {
+  color: var(--graphite);
+  margin-top: 4px;
+}
+
+.tool-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius);
+}
+
+.tool-icon.find {
+  background: var(--tint-find);
+  color: var(--on-tint-find);
+}
+
+.tool-icon.calculate {
+  background: var(--tint-calculate);
+  color: var(--on-tint-calculate);
+}
+
+.tool-icon.write {
+  background: var(--tint-write);
+  color: var(--on-tint-write);
 }
 
 .tool-list {
@@ -1088,22 +1347,22 @@ a.button {
 
 .tool-list > div {
   display: grid;
-  grid-template-columns: 180px minmax(0, 1fr);
-  gap: 4px 20px;
-  padding: 10px 0;
+  gap: 4px;
+  padding: 12px 0;
   border-bottom: 1px solid var(--rule);
 }
 
 .tool-list dt {
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 
 .tool-list dd {
   margin: 0;
   color: var(--graphite);
+  overflow-wrap: anywhere;
 }
 
-.tool-list dd,
 .clamp {
   display: -webkit-box;
   -webkit-line-clamp: 3;
@@ -1111,52 +1370,51 @@ a.button {
   overflow: hidden;
 }
 
-.mcp-server {
-  display: grid;
-  gap: 6px;
-  padding-block: 14px;
-  border-top: 1px solid var(--rule);
+/* dialogs */
+
+.modal {
+  width: min(480px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  color: var(--ink);
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
 }
 
-.mcp-server-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px 16px;
+.modal::backdrop {
+  background: rgb(13 19 33 / 0.5);
 }
 
-.mcp-url {
-  overflow-wrap: anywhere;
+.modal.drawer {
+  width: min(520px, 100vw);
+  height: 100dvh;
+  max-height: none;
+  margin: 0 0 0 auto;
+  border-width: 0 0 0 1px;
+  border-radius: 0;
 }
 
-.mcp-server summary {
-  cursor: pointer;
-  width: fit-content;
-}
-
-.mcp-server .tool-list {
-  margin-top: 10px;
-}
-
-.add-server {
-  display: grid;
-  gap: 14px;
-  padding: 18px 20px;
-}
-
-.suggestions li {
+.modal-head {
+  position: sticky;
+  top: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 14px 20px;
-  border-top: 1px solid var(--rule);
+  padding: 16px 20px;
+  background: var(--sheet);
+  border-bottom: 1px solid var(--rule);
 }
 
-.suggestions p {
-  color: var(--graphite);
-  font-size: var(--t13);
+.modal-head h2 {
+  overflow-wrap: anywhere;
+}
+
+.modal-body {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
 }
 
 .tool-group {
@@ -1170,6 +1428,14 @@ a.button {
 }
 
 @media (max-width: 640px) {
+  .catalog {
+    padding-block-start: 32px;
+  }
+
+  .catalog-bar .input {
+    width: 100%;
+  }
+
   .site-header .frame {
     flex-wrap: wrap;
   }
@@ -1177,9 +1443,6 @@ a.button {
   .site-nav {
     order: 1;
     flex-basis: 100%;
-  }
-
-  .tool-list > div {
-    grid-template-columns: 1fr;
+    margin-left: 0;
   }
 }
