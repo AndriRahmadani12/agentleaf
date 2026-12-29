@@ -1,0 +1,49 @@
+name: agentleaf
+
+x-postgres: &postgres
+  POSTGRES_DB: agentleaf
+  POSTGRES_USER: agentleaf
+  POSTGRES_PASSWORD: agentleaf
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment: *postgres
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: pg_isready -h 127.0.0.1 -U agentleaf
+      interval: 2s
+      retries: 30
+
+  backend:
+    build: backend
+    env_file: backend/.env
+    environment:
+      <<: *postgres
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+    # the API has no authentication, so both ports stay on this machine
+    ports:
+      - "127.0.0.1:${BE_PORT:-8543}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: python -c "import httpx; httpx.get('http://127.0.0.1:8000/api/v1/health').raise_for_status()"
+      interval: 5s
+      retries: 20
+
+  frontend:
+    build:
+      context: frontend
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:${BE_PORT:-8543}
+    ports:
+      - "127.0.0.1:${FE_PORT:-3753}:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  db-data:
