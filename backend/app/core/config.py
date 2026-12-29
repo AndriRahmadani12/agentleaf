@@ -19,7 +19,9 @@ class Settings(BaseSettings):
     azure_openai_api_base: str = ""
     azure_openai_api_model: str = "gpt-5-chat"
 
-    cors_origins: list[str] = ["http://localhost:3000"]
+    cors_origins: list[str] = []
+    # any port on this machine, so changing FE_PORT in run.sh or opening 127.0.0.1 keeps working
+    cors_origin_regex: str = r"https?://(localhost|127\.0\.0\.1)(:\d+)?"
 
     @property
     def database_url(self) -> str:
