@@ -7,6 +7,10 @@ import remarkGfm from "remark-gfm";
 import { api } from "@/lib/api";
 import type { DocumentRead, DocumentSummary } from "@/lib/types";
 
+import { SpreadsheetView } from "./SpreadsheetView";
+
+const KIND_LABEL = { markdown: "Document", spreadsheet: "Spreadsheet" };
+
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
 function withoutRepeatedTitle(content: string, title: string): string {
@@ -47,7 +51,7 @@ function DocumentList({ agentId, mainName, refreshKey, onOpen }: Omit<DocumentsP
       {!error && !documents && <span className="status busy">Loading documents</span>}
       {documents?.length === 0 && (
         <p className="hint">
-          Nothing saved yet. Give an agent the write_document tool and ask it for a report or a brief.
+          Nothing saved yet. Give an agent write_document or write_spreadsheet and ask it for a report or a table.
         </p>
       )}
       {documents && documents.length > 0 && (
@@ -57,6 +61,7 @@ function DocumentList({ agentId, mainName, refreshKey, onOpen }: Omit<DocumentsP
               <button type="button" className="doc-link" onClick={() => onOpen(doc.id)}>
                 <span className="doc-link-title">{doc.title}</span>
                 <span className="agent-meta">
+                  <span>{KIND_LABEL[doc.kind]}</span>
                   <span>By {doc.author ?? mainName}</span>
                   <time className="num" dateTime={doc.updated_at}>
                     {dateFormat.format(new Date(doc.updated_at))}
@@ -106,7 +111,11 @@ function DocumentReader({ id, mainName, onBack }: { id: string; mainName: string
             </div>
           </header>
           <div className="doc-body">
-            <Markdown remarkPlugins={[remarkGfm]}>{withoutRepeatedTitle(doc.content, doc.title)}</Markdown>
+            {doc.kind === "spreadsheet" ? (
+              <SpreadsheetView content={doc.content} />
+            ) : (
+              <Markdown remarkPlugins={[remarkGfm]}>{withoutRepeatedTitle(doc.content, doc.title)}</Markdown>
+            )}
           </div>
         </article>
       )}

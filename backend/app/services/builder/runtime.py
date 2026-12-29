@@ -13,7 +13,7 @@ from langgraph.graph.state import CompiledStateGraph
 from app.core.logger import get_logger
 from app.schemas.agent_spec import AgentSpec
 from app.schemas.run import RunEvent
-from app.services.builder.document_tool import DOCUMENT_TOOL
+from app.services.builder.document_tool import DOCUMENT_TOOLS
 from app.services.builder.events import RunEventMapper
 from app.services.builder.middleware import HideToolsMiddleware
 from app.services.builder.tool_registry import ToolRegistry
@@ -29,7 +29,7 @@ SCRATCH_NOTE = (
     "so never point the user to a file path."
 )
 DOCUMENT_NOTE = (
-    "\n\nDocuments saved with write_document go straight to the user's Documents tab. {who} "
+    "\n\nDocuments saved with write_document or write_spreadsheet go straight to the user's Documents tab. {who} "
     "Once a document is saved it is already with the user, so never save it again with write_file. "
     "Keep your final answer to a few sentences: name the document and give its key points, "
     "without pasting the document."
@@ -69,11 +69,11 @@ class AgentRuntime:
 
     @staticmethod
     def _document_writers(spec: AgentSpec) -> list[str]:
-        return [sub.name for sub in spec.subagents if DOCUMENT_TOOL in sub.tools]
+        return [sub.name for sub in spec.subagents if DOCUMENT_TOOLS.intersection(sub.tools)]
 
     def _main_middleware(self, spec: AgentSpec) -> list[Any]:
         middleware: list[Any] = [TodoListMiddleware()] if spec.planning else []
-        if self._document_writers(spec) and DOCUMENT_TOOL not in spec.tools:
+        if self._document_writers(spec) and DOCUMENT_TOOLS.isdisjoint(spec.tools):
             # prompts alone did not stop the main agent from "saving" a copy into its private file system
             middleware.append(HideToolsMiddleware(SCRATCH_WRITE_TOOLS))
         return middleware
@@ -81,8 +81,8 @@ class AgentRuntime:
     @classmethod
     def _main_prompt(cls, spec: AgentSpec) -> str:
         writers = cls._document_writers(spec)
-        if DOCUMENT_TOOL in spec.tools:
-            who = "You can save documents yourself with write_document."
+        if own := sorted(DOCUMENT_TOOLS.intersection(spec.tools)):
+            who = f"You can save documents yourself with {' and '.join(own)}."
         elif writers:
             who = f"The {', '.join(writers)} subagent saves documents; you cannot, and do not need to."
         else:

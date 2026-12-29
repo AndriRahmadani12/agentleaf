@@ -15,6 +15,7 @@ import { useEffect, useState } from "react";
 
 import { useTheme } from "@/hooks/useTheme";
 import type { FlowNode, Measured } from "@/lib/graph";
+import { groupTools, toolLabel } from "@/lib/tools";
 import type { Position, ToolInfo } from "@/lib/types";
 
 import { nodeTypes } from "./FlowNodes";
@@ -85,10 +86,14 @@ export function FlowCanvas(props: FlowCanvasProps) {
           disabled={!addable.length}
         >
           <option value="">Add tool</option>
-          {addable.map((t) => (
-            <option key={t.name} value={t.name}>
-              {t.name}
-            </option>
+          {groupTools(addable).map((group) => (
+            <optgroup key={group.title} label={group.title}>
+              {group.tools.map((t) => (
+                <option key={t.name} value={t.name}>
+                  {toolLabel(t.name)}
+                </option>
+              ))}
+            </optgroup>
           ))}
         </select>
       </div>

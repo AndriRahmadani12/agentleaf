@@ -12,10 +12,13 @@ dependencies = [
     "alembic>=1.16",
     "pydantic-settings>=2.16",
     "httpx>=0.28",
+    "mcp>=2.4",
+    "ddgs>=9.16",
+    "openpyxl>=3.1",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "pytest-asyncio>=1.0", "aiosqlite>=0.21", "black>=25", "mypy>=1.17"]
+dev = ["pytest>=8", "pytest-asyncio>=1.0", "aiosqlite>=0.21", "black>=25", "mypy>=1.17", "types-openpyxl>=3.1"]
 
 [build-system]
 requires = ["setuptools>=75"]

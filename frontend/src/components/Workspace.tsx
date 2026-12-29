@@ -172,6 +172,7 @@ function WorkspaceInner({ id }: { id: string }) {
     <div className="workspace">
       <header className="topbar">
         <Link href="/">All agents</Link>
+        <Link href="/catalog">Catalog</Link>
         <h1>{spec.name}</h1>
         <span className={`status ${status.tone}`}>{status.word}</span>
         <ThemeToggle />

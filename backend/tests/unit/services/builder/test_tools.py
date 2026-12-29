@@ -1,6 +1,36 @@
-import pytest
+from typing import Any
 
-from app.services.builder.tools import PageText, SafeCalculator, calculator
+import pytest
+from ddgs.exceptions import DDGSException
+
+from app.services.builder import tools
+from app.services.builder.tools import PageText, SafeCalculator, calculator, web_search
+
+
+class FakeSearch:
+    """Fails the given number of times, then answers."""
+
+    def __init__(self, failures: int) -> None:
+        self.failures = failures
+
+    def __call__(self, **_: Any) -> "FakeSearch":
+        return self
+
+    def text(self, query: str, **_: Any) -> list[dict[str, str]]:
+        if self.failures:
+            self.failures -= 1
+            raise DDGSException("engine blocked")
+        return [{"title": query, "href": "https://a.example", "body": "snippet"}]
+
+
+async def test_web_search_retries_a_blocked_engine(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(tools, "DDGS", FakeSearch(failures=1))
+    assert await web_search.ainvoke({"query": "tea"}) == "tea\nhttps://a.example\nsnippet"
+
+
+async def test_web_search_reports_failure_as_text(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(tools, "DDGS", FakeSearch(failures=9))
+    assert await web_search.ainvoke({"query": "tea"}) == "error: engine blocked"
 
 
 @pytest.mark.parametrize(

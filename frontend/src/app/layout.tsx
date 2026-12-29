@@ -10,7 +10,7 @@ const newsreader = Newsreader({ subsets: ["latin"], variable: "--font-newsreader
 const instrument = Instrument_Sans({ subsets: ["latin"], variable: "--font-instrument" });
 
 export const metadata: Metadata = {
-  title: "Deepagents builder",
+  title: "agentleaf",
   description: "Describe an agent, edit its flow, and run it.",
 };
 

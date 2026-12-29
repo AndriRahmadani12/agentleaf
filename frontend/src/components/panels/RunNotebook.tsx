@@ -4,10 +4,10 @@ import { useEffect, useRef, useState } from "react";
 
 import type { Turn } from "@/hooks/useAgentRun";
 import { api } from "@/lib/api";
+import { DOCUMENT_TOOLS, toolLabel } from "@/lib/tools";
 import type { RunEvent } from "@/lib/types";
 
 const MESSAGE_LIMIT = 8000;
-const DOCUMENT_TOOL = "write_document";
 const NUMBER = /^-?\d[\d.,]*$/;
 const TODO_STATUS: Record<string, { word: string; tone: string }> = {
   pending: { word: "To do", tone: "" },
@@ -156,7 +156,7 @@ function EventEntry({ event, mainName, onOpenDocument }: EventEntryProps) {
         </Entry>
       );
     case "tool_call":
-      if (event.tool === DOCUMENT_TOOL) {
+      if (DOCUMENT_TOOLS.includes(event.tool ?? "")) {
         return (
           <Entry at={event.at} stage="Writing">
             {who} is writing {String(event.args?.title ?? "a document")}
@@ -165,14 +165,14 @@ function EventEntry({ event, mainName, onOpenDocument }: EventEntryProps) {
       }
       return (
         <Entry at={event.at} stage="Tool">
-          {who} called {event.tool}
+          {who} called {toolLabel(event.tool ?? "")}
           <Folded label="Input" text={JSON.stringify(event.args, null, 2)} />
         </Entry>
       );
     case "tool_result":
       return (
         <Entry at={event.at} stage="Result">
-          {event.tool} returned{" "}
+          {toolLabel(event.tool ?? "")} returned{" "}
           {NUMBER.test(event.content.trim()) ? (
             <mark className="num">{event.content.trim()}</mark>
           ) : (

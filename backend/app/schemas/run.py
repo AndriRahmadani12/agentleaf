@@ -41,5 +41,8 @@ class RunEvent(BaseModel):
 
 
 class ToolInfo(BaseModel):
+    """`server` is the MCP server the tool comes from, or None for a built in tool."""
+
     name: str
     description: str
+    server: str | None = None

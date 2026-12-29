@@ -1,6 +1,6 @@
 import { AgentComposer } from "@/components/AgentComposer";
 import { AgentList } from "@/components/AgentList";
-import { ThemeToggle } from "@/components/ThemeToggle";
+import { SiteHeader } from "@/components/SiteHeader";
 
 const STEPS = [
   {
@@ -20,12 +20,7 @@ const STEPS = [
 export default function HomePage() {
   return (
     <>
-      <header className="site-header">
-        <div className="frame">
-          <span className="brand">Deepagents builder</span>
-          <ThemeToggle />
-        </div>
-      </header>
+      <SiteHeader />
       <main className="home frame">
         <section className="home-make">
           <h1>Describe an agent. Get a flow you can edit and run.</h1>

@@ -4,10 +4,12 @@ from uuid import UUID
 
 import pytest
 from httpx import ASGITransport, AsyncClient
+from mcp.types import Tool
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-from app.api.deps import get_architect, get_runtime
+from app.api.deps import get_architect, get_mcp_client, get_runtime
+from app.core.exceptions import McpConnectionError
 from app.infrastructures.database import get_session
 from app.main import create_app
 from app.models import Base
@@ -50,6 +52,26 @@ class FakeArchitect:
         return spec.model_copy(update={"name": "Revised"})
 
 
+class FakeMcpClient:
+    def __init__(self) -> None:
+        self.tools = ["search-docs"]
+        self.down = False
+        self.calls: list[tuple[Any, ...]] = []
+
+    async def list_tools(self, url: str, token: str | None) -> list[Tool]:
+        self.calls.append((url, token))
+        if self.down:
+            raise McpConnectionError("connection refused")
+        schema = {"type": "object", "properties": {"config": {"type": "string"}}}
+        return [Tool(name=name, description=f"Runs {name}", input_schema=schema) for name in self.tools]
+
+    async def call_tool(self, url: str, token: str | None, name: str, arguments: dict[str, Any]) -> str:
+        if self.down:
+            raise McpConnectionError("connection refused")
+        self.calls.append((url, token, name, arguments))
+        return "found it"
+
+
 class FakeRuntime:
     async def stream(
         self, spec: AgentSpec, message: str, thread_id: str | None = None, agent_id: UUID | None = None
@@ -74,6 +96,11 @@ def architect() -> FakeArchitect:
 
 
 @pytest.fixture
+def mcp_client() -> FakeMcpClient:
+    return FakeMcpClient()
+
+
+@pytest.fixture
 async def session_factory() -> AsyncIterator[async_sessionmaker[AsyncSession]]:
     engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool)
     async with engine.begin() as connection:
@@ -94,10 +121,13 @@ def agent_service(session: AsyncSession, architect: FakeArchitect, registry: Too
 
 
 @pytest.fixture
-async def client(session: AsyncSession, architect: FakeArchitect) -> AsyncIterator[AsyncClient]:
+async def client(
+    session: AsyncSession, architect: FakeArchitect, mcp_client: FakeMcpClient
+) -> AsyncIterator[AsyncClient]:
     app = create_app()
     app.dependency_overrides[get_session] = lambda: session
     app.dependency_overrides[get_architect] = lambda: architect
+    app.dependency_overrides[get_mcp_client] = lambda: mcp_client
     app.dependency_overrides[get_runtime] = FakeRuntime
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as http:
         yield http

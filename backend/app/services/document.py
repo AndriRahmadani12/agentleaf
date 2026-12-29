@@ -3,6 +3,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.enums import DocumentKind
 from app.core.exceptions import DocumentNotFoundError
 from app.models.document import Document
 from app.repositories.document import DocumentRepository
@@ -16,13 +17,21 @@ class DocumentService:
         self._repository = repository
 
     async def save(
-        self, agent_id: UUID, thread_id: str, title: str, content: str, author: str | None
+        self,
+        agent_id: UUID,
+        thread_id: str,
+        title: str,
+        content: str,
+        author: str | None,
+        kind: DocumentKind = DocumentKind.MARKDOWN,
     ) -> Document:
-        """Writing the same title again in the same conversation replaces that document."""
+        """Writing the same title and kind again in the same conversation replaces that document."""
         title = title.strip()[:MAX_TITLE_CHARS] or "Untitled"
-        document = await self._repository.find(agent_id, thread_id, title)
+        document = await self._repository.find(agent_id, thread_id, title, kind)
         if document is None:
-            document = Document(agent_id=agent_id, thread_id=thread_id, title=title, content=content)
+            document = Document(
+                agent_id=agent_id, thread_id=thread_id, title=title, kind=kind, content=content
+            )
             await self._repository.add(document)
         document.content = content
         document.author = author
