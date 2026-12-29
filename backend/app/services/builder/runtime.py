@@ -3,6 +3,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 from deepagents import SubAgent, create_deep_agent
+from deepagents.middleware.subagents import GENERAL_PURPOSE_SUBAGENT
 from langchain.agents.middleware import TodoListMiddleware
 from langchain_core.messages import HumanMessage
 from langgraph.checkpoint.base import BaseCheckpointSaver
@@ -13,8 +14,8 @@ from app.core.logger import get_logger
 from app.schemas.agent_spec import AgentSpec, SubAgentSpec
 from app.schemas.run import RunEvent
 from app.services.builder.document_tool import DOCUMENT_TOOLS
-from app.services.builder.events import RunEventMapper
-from app.services.builder.middleware import HideToolsMiddleware
+from app.services.builder.events import DELEGATE_TOOL, RunEventMapper
+from app.services.builder.middleware import HideToolsMiddleware, LoopGuardMiddleware
 from app.services.builder.model_registry import ModelRegistry
 from app.services.builder.tool_registry import ToolRegistry
 
@@ -53,10 +54,18 @@ class AgentRuntime:
             model=self._models.resolve(spec.model),
             tools=self._registry.resolve(spec.tools),
             system_prompt=self._main_prompt(spec),
-            subagents=[self._subagent(sub) for sub in spec.subagents],
+            subagents=[self._general_subagent(spec), *(self._subagent(sub) for sub in spec.subagents)],
             middleware=self._main_middleware(spec),
             checkpointer=self._checkpointer,
         )
+
+    def _general_subagent(self, spec: AgentSpec) -> SubAgent:
+        """deepagents adds this one by itself, but then without the loop guard."""
+        return {
+            **GENERAL_PURPOSE_SUBAGENT,
+            "tools": self._registry.resolve(spec.tools),
+            "middleware": [LoopGuardMiddleware(spec.tools)],
+        }
 
     def _subagent(self, spec: SubAgentSpec) -> SubAgent:
         subagent: SubAgent = {
@@ -64,6 +73,7 @@ class AgentRuntime:
             "description": spec.description,
             "system_prompt": spec.instructions + SCRATCH_NOTE,
             "tools": self._registry.resolve(spec.tools),
+            "middleware": [LoopGuardMiddleware(spec.tools)],
         }
         if spec.model:
             subagent["model"] = self._models.resolve(spec.model)
@@ -74,7 +84,9 @@ class AgentRuntime:
         return [sub.name for sub in spec.subagents if DOCUMENT_TOOLS.intersection(sub.tools)]
 
     def _main_middleware(self, spec: AgentSpec) -> list[Any]:
-        middleware: list[Any] = [TodoListMiddleware()] if spec.planning else []
+        middleware: list[Any] = [LoopGuardMiddleware([*spec.tools, DELEGATE_TOOL])]
+        if spec.planning:
+            middleware.append(TodoListMiddleware())
         if self._document_writers(spec) and DOCUMENT_TOOLS.isdisjoint(spec.tools):
             # prompts alone did not stop the main agent from "saving" a copy into its private file system
             middleware.append(HideToolsMiddleware(SCRATCH_WRITE_TOOLS))

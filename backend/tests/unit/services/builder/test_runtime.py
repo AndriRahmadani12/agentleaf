@@ -1,11 +1,13 @@
 from collections.abc import Iterator
 from typing import Any
 
+import pytest
 from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 from langchain_core.messages import AIMessage
 from langchain_core.tools import tool
 from pydantic import Field
 
+from app.schemas.run import RunEvent
 from app.services.builder import AgentRuntime, ToolRegistry
 from app.services.builder.tools import BUILTIN_TOOLS
 from tests.conftest import make_spec, models_with
@@ -121,3 +123,53 @@ async def test_main_agent_loses_scratch_writes_when_a_subagent_saves_documents()
 async def test_main_agent_keeps_scratch_writes_otherwise() -> None:
     assert "write_file" in await main_agent_tools([], ["calculator"])
     assert "write_file" in await main_agent_tools(["write_document"], ["write_document"])
+
+
+def calls(*expressions: str) -> list[AIMessage]:
+    return [
+        AIMessage("", tool_calls=[{"name": "calculator", "args": {"expression": e}, "id": f"{e}-{i}"}])
+        for i, e in enumerate(expressions)
+    ]
+
+
+def delegate(subagent: str) -> AIMessage:
+    args = {"subagent_type": subagent, "description": "2+3"}
+    return AIMessage("", tool_calls=[{"name": "task", "args": args, "id": "c1"}])
+
+
+async def run(registry: ToolRegistry, *messages: AIMessage, **spec: Any) -> list[RunEvent]:
+    runtime = AgentRuntime(models_with(ScriptedChatModel(messages=script(*messages))), registry)
+    made = make_spec(**({"tools": ["calculator"], "subagents": [], "planning": False} | spec))
+    return [e async for e in runtime.stream(made, "hi")]
+
+
+@pytest.mark.parametrize("subagent", ["math", "general-purpose"])
+async def test_a_looping_subagent_is_stopped_and_the_run_goes_on(
+    registry: ToolRegistry, subagent: str
+) -> None:
+    script = [delegate(subagent), *calls("1", "1", "1"), AIMessage("moving on")]
+    events = await run(registry, *script, subagents=[calc_subagent()])
+    [stopped] = [e for e in events if e.type == "stopped"]
+    assert (stopped.agent, stopped.tool) == (subagent, "calculator")
+    assert [e.content for e in events if e.type == "tool_result"] == ["1", "1", "Not run."]
+    assert [e.type for e in events[-3:]] == ["report", "answer", "done"]
+    assert events[-3].content == stopped.content
+
+
+async def test_a_looping_main_agent_ends_the_run(registry: ToolRegistry) -> None:
+    events = await run(registry, *calls("1", "2", "1", "2", "1"), AIMessage("never said"))
+    assert [e.type for e in events[-2:]] == ["stopped", "done"]
+
+
+async def test_different_inputs_are_not_a_loop(registry: ToolRegistry) -> None:
+    events = await run(registry, *calls("1", "2", "3", "1"), AIMessage("fine"))
+    assert "stopped" not in {e.type for e in events}
+
+
+async def test_a_new_question_starts_the_count_again(registry: ToolRegistry) -> None:
+    messages = script(*calls("1", "1"), AIMessage("one"), *calls("1", "1"), AIMessage("two"))
+    runtime = AgentRuntime(models_with(ScriptedChatModel(messages=messages)), registry)
+    spec = make_spec(tools=["calculator"], subagents=[], planning=False)
+    for answer in ("one", "two"):
+        events = [e async for e in runtime.stream(spec, "hi", thread_id="same")]
+        assert [e.content for e in events if e.type == "answer"] == [answer]

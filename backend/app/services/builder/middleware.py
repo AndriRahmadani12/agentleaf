@@ -1,7 +1,11 @@
 from collections.abc import Awaitable, Callable, Iterable
 from typing import Any
 
-from langchain.agents.middleware import AgentMiddleware, ModelRequest, ModelResponse
+from langchain.agents.middleware import AgentMiddleware, ModelRequest, ModelResponse, hook_config
+from langchain_core.messages import AIMessage, AnyMessage, HumanMessage, ToolCall, ToolMessage
+
+MAX_SAME_CALLS = 3
+STOPPED_TOOL_KEY = "stopped_tool"
 
 
 class HideToolsMiddleware(AgentMiddleware):
@@ -27,3 +31,40 @@ class HideToolsMiddleware(AgentMiddleware):
         self, request: ModelRequest, handler: Callable[[ModelRequest], Awaitable[ModelResponse]]
     ) -> ModelResponse:
         return await handler(self._visible(request))
+
+
+class LoopGuardMiddleware(AgentMiddleware):
+    """Ends an agent that keeps calling one of `tools` with the same input. A subagent ends alone and reports why."""
+
+    def __init__(self, tools: Iterable[str]) -> None:
+        super().__init__()
+        self._tools = frozenset(tools)
+
+    @hook_config(can_jump_to=["end"])
+    def after_model(self, state: Any, runtime: Any) -> dict[str, Any] | None:
+        turns = self._turns(state["messages"])
+        looping = (
+            next((call for call in turns[-1].tool_calls if self._loops(call, turns)), None) if turns else None
+        )
+        if looping is None:
+            return None
+        reason = f"Stopped before finishing: {looping['name']} kept being called with the same input."
+        # providers reject a history with unanswered tool calls
+        unanswered = [
+            ToolMessage("Not run.", name=call["name"], tool_call_id=call["id"])
+            for call in turns[-1].tool_calls
+        ]
+        stop = AIMessage(reason, response_metadata={STOPPED_TOOL_KEY: looping["name"]})
+        return {"jump_to": "end", "messages": [*unanswered, stop]}
+
+    @staticmethod
+    def _turns(messages: list[AnyMessage]) -> list[AIMessage]:
+        """What the model said since the last question."""
+        asked = max((i for i, m in enumerate(messages) if isinstance(m, HumanMessage)), default=-1)
+        return [m for m in messages[asked + 1 :] if isinstance(m, AIMessage)]
+
+    def _loops(self, call: ToolCall, turns: list[AIMessage]) -> bool:
+        def repeats(turn: AIMessage) -> bool:
+            return any((c["name"], c["args"]) == (call["name"], call["args"]) for c in turn.tool_calls)
+
+        return call["name"] in self._tools and sum(map(repeats, turns)) >= MAX_SAME_CALLS

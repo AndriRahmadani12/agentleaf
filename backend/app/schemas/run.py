@@ -4,7 +4,18 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 RunEventType = Literal[
-    "plan", "delegate", "tool_call", "tool_result", "document", "report", "message", "answer", "error", "done"
+    "plan",
+    "delegate",
+    "tool_call",
+    "tool_result",
+    "document",
+    "report",
+    "message",
+    "answer",
+    "usage",
+    "stopped",
+    "error",
+    "done",
 ]
 
 
@@ -23,6 +34,11 @@ class DocumentRef(BaseModel):
     title: str
 
 
+class TokenUsage(BaseModel):
+    input: int
+    output: int
+
+
 class RunEvent(BaseModel):
     """`agent` is the subagent name, or None for the main agent."""
 
@@ -34,6 +50,7 @@ class RunEvent(BaseModel):
     args: dict[str, Any] | None = None
     todos: list[TodoItem] | None = None
     document: DocumentRef | None = None
+    usage: TokenUsage | None = None
     at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
     def to_sse(self) -> str:
