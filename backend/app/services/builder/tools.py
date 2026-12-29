@@ -1,4 +1,5 @@
 import ast
+import asyncio
 import html
 import operator
 import re
@@ -7,10 +8,15 @@ from datetime import UTC, datetime
 from typing import Any
 
 import httpx
+from ddgs import DDGS
+from ddgs.exceptions import DDGSException
 from langchain_core.tools import tool
 
 HTTP_TIMEOUT = 20.0
 MAX_PAGE_CHARS = 6000
+SEARCH_TIMEOUT = 10
+SEARCH_RESULTS = 6
+SEARCH_ATTEMPTS = 2
 # wikipedia rejects requests without a descriptive user agent
 USER_AGENT = "deepagents-builder/0.1 (local exploration)"
 
@@ -97,4 +103,19 @@ async def wikipedia_search(query: str) -> str:
     )
 
 
-BUILTIN_TOOLS = [calculator, current_time, fetch_url, wikipedia_search]
+@tool
+async def web_search(query: str) -> str:
+    """Search the web and return the top results with title, link and snippet. Read a result in full with fetch_url."""
+    error = ""
+    # each attempt picks search engines at random and some are blocked on some networks
+    for _ in range(SEARCH_ATTEMPTS):
+        try:
+            search = DDGS(timeout=SEARCH_TIMEOUT).text
+            results = await asyncio.to_thread(search, query, max_results=SEARCH_RESULTS)
+            return "\n\n".join(f"{r['title']}\n{r['href']}\n{r['body']}" for r in results)
+        except DDGSException as exc:
+            error = str(exc)
+    return f"error: {error}"
+
+
+BUILTIN_TOOLS = [calculator, current_time, fetch_url, web_search, wikipedia_search]
