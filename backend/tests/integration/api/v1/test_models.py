@@ -70,6 +70,17 @@ async def test_agent_keeps_its_model_and_cannot_use_a_missing_one(client: AsyncC
     assert (await client.post(f"{url}/runs", json={"message": "hi"})).status_code == 422
 
 
+async def test_azure_provider_keeps_its_api_version(client: AsyncClient) -> None:
+    payload = {
+        "name": "azure",
+        "kind": "azure",
+        "base_url": "https://r.openai.azure.com/openai/v1",
+        "api_key": "k",
+    }
+    data = (await client.post(BASE, json=payload | {"api_version": "2024-10-21"})).json()["data"]
+    assert (data["base_url"], data["api_version"]) == ("https://r.openai.azure.com", "2024-10-21")
+
+
 async def test_unknown_default_and_duplicate_name_are_refused(client: AsyncClient) -> None:
     await connect(client)
     assert (await client.put("/api/v1/models/default", json={"ref": "a/b"})).status_code == 404

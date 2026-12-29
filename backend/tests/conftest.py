@@ -12,7 +12,7 @@ from sqlalchemy.pool import StaticPool
 from app.api.deps import get_architect, get_mcp_client, get_model_gateway, get_runtime
 from app.core.exceptions import McpConnectionError, ModelConnectionError
 from app.infrastructures.database import get_session
-from app.infrastructures.llm import get_env_model
+from app.infrastructures.llm import ProviderConnection, get_env_model
 from app.main import create_app
 from app.models import Base
 from app.repositories.agent import AgentRepository
@@ -81,10 +81,12 @@ class FakeModelGateway:
         self.offered = ["big", "org/small"]
         self.failure: str | None = None
 
-    def build(self, kind: str, base_url: str | None, api_key: str | None, model: str) -> BaseChatModel:
-        return FakeListChatModel(responses=[f"{kind} {base_url} {api_key} {model}"])
+    def build(self, provider: ProviderConnection, model: str) -> BaseChatModel:
+        return FakeListChatModel(
+            responses=[f"{provider.kind} {provider.base_url} {provider.api_key} {model}"]
+        )
 
-    async def list_models(self, kind: str, base_url: str | None, api_key: str | None) -> list[str]:
+    async def list_models(self, provider: ProviderConnection) -> list[str]:
         if self.failure:
             raise ModelConnectionError(self.failure)
         return self.offered

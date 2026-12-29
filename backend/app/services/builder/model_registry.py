@@ -31,7 +31,7 @@ class ModelRegistry:
             return self._env_model
         self._require({ref})
         provider, model = self._models[ref]
-        return self._gateway.build(provider.kind, provider.base_url, provider.api_key, model)
+        return self._gateway.build(provider, model)
 
     def validate(self, spec: AgentSpec) -> None:
         self._require(spec.all_models())

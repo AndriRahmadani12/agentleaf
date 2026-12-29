@@ -2,10 +2,18 @@ from typing import Any
 
 import httpx
 import pytest
+from langchain_openai import AzureChatOpenAI, ChatOpenAI
 
 from app.core.exceptions import ModelConnectionError
 from app.infrastructures import llm
 from app.infrastructures.llm import ModelGateway
+from app.models import ModelProvider
+
+
+def provider(
+    kind: str = "openai", url: str | None = None, key: str | None = "secret", version: str | None = None
+) -> ModelProvider:
+    return ModelProvider(name="p", kind=kind, base_url=url, api_key=key, api_version=version)
 
 
 def answer_with(monkeypatch: pytest.MonkeyPatch, status: int, payload: Any) -> list[httpx.Request]:
@@ -33,7 +41,7 @@ async def test_lists_models_of_every_kind(
     monkeypatch: pytest.MonkeyPatch, kind: str, payload: Any, header: str
 ) -> None:
     seen = answer_with(monkeypatch, 200, payload)
-    assert await ModelGateway().list_models(kind, None, "secret") == ["a", "b"]
+    assert await ModelGateway().list_models(provider(kind)) == ["a", "b"]
     assert "secret" in seen[0].headers[header] and "secret" not in str(seen[0].url)
 
 
@@ -43,12 +51,12 @@ async def test_lists_models_of_every_kind(
 async def test_refused_key_is_explained(monkeypatch: pytest.MonkeyPatch, status: int, payload: Any) -> None:
     answer_with(monkeypatch, status, payload)
     with pytest.raises(ModelConnectionError, match="refused the API key"):
-        await ModelGateway().list_models("openai", None, "bad")
+        await ModelGateway().list_models(provider())
 
 
 async def test_provider_without_a_listing_is_accepted(monkeypatch: pytest.MonkeyPatch) -> None:
     answer_with(monkeypatch, 404, {})
-    assert await ModelGateway().list_models("openai", "https://x.example", None) == []
+    assert await ModelGateway().list_models(provider(url="https://x.example", key=None)) == []
 
 
 def test_error_reason_reads_the_provider_message() -> None:
@@ -60,4 +68,31 @@ def test_error_reason_reads_the_provider_message() -> None:
 
 @pytest.mark.parametrize("kind", ["openai", "anthropic", "google"])
 def test_builds_a_client_for_every_kind(kind: str) -> None:
-    assert ModelGateway().build(kind, None, "key", "some-model")._llm_type
+    assert ModelGateway().build(provider(kind), "some-model")._llm_type
+
+
+AZURE = "https://r.openai.azure.com"
+
+
+def test_azure_version_picks_the_client() -> None:
+    versioned = ModelGateway().build(provider("azure", AZURE, version="2024-10-21"), "my-gpt")
+    current = ModelGateway().build(provider("azure", AZURE), "my-gpt")
+    assert isinstance(versioned, AzureChatOpenAI) and versioned.openai_api_version == "2024-10-21"
+    assert versioned.deployment_name == "my-gpt"
+    assert isinstance(current, ChatOpenAI) and current.openai_api_base == f"{AZURE}/openai/v1"
+
+
+async def test_azure_lists_deployments_and_sends_the_version(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen = answer_with(monkeypatch, 200, {"data": [{"id": "my-gpt"}]})
+    assert await ModelGateway().list_models(provider("azure", AZURE, version="2024-10-21")) == ["my-gpt"]
+    assert [str(r.url) for r in seen] == [
+        f"{AZURE}/openai/models?api-version=2024-10-21",
+        f"{AZURE}/openai/deployments?api-version=2022-12-01",
+    ]
+    assert seen[0].headers["api-key"] == "secret"
+
+
+async def test_unknown_azure_version_is_named(monkeypatch: pytest.MonkeyPatch) -> None:
+    answer_with(monkeypatch, 404, {})
+    with pytest.raises(ModelConnectionError, match="no API version 1999-01-01"):
+        await ModelGateway().list_models(provider("azure", AZURE, version="1999-01-01"))

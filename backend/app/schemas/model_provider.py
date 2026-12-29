@@ -1,7 +1,9 @@
 from datetime import datetime
+from typing import Self
+from urllib.parse import parse_qs, urlsplit
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, HttpUrl, SecretStr, field_validator
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl, SecretStr, field_validator, model_validator
 
 from app.core.enums import ProviderKind
 from app.schemas.common import short_slug
@@ -12,11 +14,27 @@ class ModelProviderCreate(BaseModel):
     kind: ProviderKind = ProviderKind.OPENAI
     base_url: HttpUrl | None = None
     api_key: SecretStr | None = None
+    api_version: str | None = Field(default=None, max_length=40)
 
     @field_validator("name")
     @classmethod
     def slugify(cls, value: str) -> str:
         return short_slug(value)
+
+    @model_validator(mode="after")
+    def read_azure_url(self) -> Self:
+        """Azure shows URLs with the deployment and version in them, only the part before /openai is the endpoint."""
+        self.api_version = (self.api_version or "").strip() or None
+        if self.kind != ProviderKind.AZURE:
+            self.api_version = None
+            return self
+        if self.base_url is None:
+            raise ValueError("Azure OpenAI needs the URL of your resource.")
+        url = urlsplit(str(self.base_url))
+        self.api_version = self.api_version or parse_qs(url.query).get("api-version", [None])[0]
+        path = f"{url.path}/".partition("/openai/")[0].rstrip("/")
+        self.base_url = HttpUrl(f"{url.scheme}://{url.netloc}{path}")
+        return self
 
 
 class ModelProviderRead(BaseModel):
@@ -28,6 +46,7 @@ class ModelProviderRead(BaseModel):
     name: str
     kind: ProviderKind
     base_url: str | None
+    api_version: str | None
     has_key: bool
     models: list[str]
     updated_at: datetime

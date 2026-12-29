@@ -26,24 +26,29 @@ class ModelProviderService:
             raise ModelProviderNameTakenError(payload.name)
         base_url = str(payload.base_url).rstrip("/") if payload.base_url else None
         api_key = (payload.api_key.get_secret_value().strip() if payload.api_key else "") or None
-        # listing the models is how a wrong address or key shows up before anything is saved
-        await self._gateway.list_models(payload.kind, base_url, api_key)
         provider = ModelProvider(
-            name=payload.name, kind=payload.kind, base_url=base_url, api_key=api_key, models=[]
+            name=payload.name,
+            kind=payload.kind,
+            base_url=base_url,
+            api_key=api_key,
+            api_version=payload.api_version,
+            models=[],
         )
+        # listing the models is how a wrong address or key shows up before anything is saved
+        await self._gateway.list_models(provider)
         await self._repository.add(provider)
         return await self._commit(provider)
 
     async def offered(self, provider_id: UUID) -> Sequence[str]:
         provider = await self._get(provider_id)
-        return await self._gateway.list_models(provider.kind, provider.base_url, provider.api_key)
+        return await self._gateway.list_models(provider)
 
     async def add_model(self, provider_id: UUID, model: str) -> ModelProvider:
         provider = await self._get(provider_id)
         model = model.strip()
         if model in provider.models:
             return provider
-        llm = self._gateway.build(provider.kind, provider.base_url, provider.api_key, model)
+        llm = self._gateway.build(provider, model)
         await self._gateway.check(llm)
         provider.models = sorted([*provider.models, model])
         return await self._commit(provider)
