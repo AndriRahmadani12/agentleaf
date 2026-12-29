@@ -1,4 +1,3 @@
-import re
 from uuid import UUID
 
 from fastapi import APIRouter
@@ -7,10 +6,9 @@ from fastapi.responses import Response
 from app.api.deps import DocumentServiceDep
 from app.schemas.common import ResponseEnvelope
 from app.schemas.document import DocumentRead
+from app.services.document_export import DocumentExporter
 
 router = APIRouter(prefix="/documents", tags=["documents"])
-
-NON_FILENAME = re.compile(r"[^A-Za-z0-9]+")
 
 
 @router.get("/{document_id}")
@@ -20,10 +18,9 @@ async def get_document(document_id: UUID, service: DocumentServiceDep) -> Respon
 
 @router.get("/{document_id}/download")
 async def download_document(document_id: UUID, service: DocumentServiceDep) -> Response:
-    document = await service.get(document_id)
-    filename = NON_FILENAME.sub("-", document.title).strip("-").lower() or "document"
+    file = DocumentExporter().export(await service.get(document_id))
     return Response(
-        content=document.content,
-        media_type="text/markdown; charset=utf-8",
-        headers={"Content-Disposition": f'attachment; filename="{filename}.md"'},
+        content=file.content,
+        media_type=file.media_type,
+        headers={"Content-Disposition": f'attachment; filename="{file.filename}"'},
     )

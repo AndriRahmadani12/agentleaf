@@ -3,6 +3,7 @@ from uuid import uuid4
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.enums import DocumentKind
 from app.core.exceptions import DocumentNotFoundError
 from app.models import Agent
 from app.repositories.document import DocumentRepository
@@ -34,6 +35,14 @@ async def test_same_title_in_same_thread_replaces(document_service: DocumentServ
     assert first.id == second.id and second.content == "v2"
     assert other_thread.id != first.id
     assert len(await document_service.list_for_agent(agent.id)) == 2
+
+
+async def test_spreadsheet_does_not_replace_a_report_with_the_same_title(
+    document_service: DocumentService, agent: Agent
+) -> None:
+    report = await document_service.save(agent.id, "t1", "Sales", "# Sales", None)
+    sheet = await document_service.save(agent.id, "t1", "Sales", "{}", None, DocumentKind.SPREADSHEET)
+    assert report.id != sheet.id and report.content == "# Sales"
 
 
 async def test_blank_title_becomes_untitled(document_service: DocumentService, agent: Agent) -> None:

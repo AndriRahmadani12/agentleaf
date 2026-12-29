@@ -10,9 +10,12 @@ from app.repositories.base import AsyncRepository
 class DocumentRepository(AsyncRepository[Document]):
     model = Document
 
-    async def find(self, agent_id: UUID, thread_id: str, title: str) -> Document | None:
+    async def find(self, agent_id: UUID, thread_id: str, title: str, kind: str) -> Document | None:
         query = select(Document).where(
-            Document.agent_id == agent_id, Document.thread_id == thread_id, Document.title == title
+            Document.agent_id == agent_id,
+            Document.thread_id == thread_id,
+            Document.title == title,
+            Document.kind == kind,
         )
         return await self.session.scalar(query)
 
