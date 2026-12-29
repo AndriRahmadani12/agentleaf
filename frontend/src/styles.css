@@ -248,7 +248,6 @@ mark {
 }
 
 .check small {
-  display: block;
   color: var(--graphite);
   font-size: var(--t13);
 }
@@ -1530,6 +1529,64 @@ a.button {
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+.check small:not(.clamp) {
+  display: block;
+}
+
+.agent-tools {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.agent-tools li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.agent-tools .tool-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+}
+
+.agent-tool-name {
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+}
+
+.agent-tool-name small {
+  display: block;
+  font-size: var(--t13);
+}
+
+.agent-tool-name small:not(.error) {
+  color: var(--graphite);
+}
+
+.tool-drawer {
+  border-top: 1px solid var(--rule);
+  padding-top: 12px;
+}
+
+.tool-drawer summary {
+  cursor: pointer;
+}
+
+.tool-drawer summary h3 {
+  display: inline;
+  font-size: var(--t17);
+  margin-right: 10px;
+}
+
+.tool-drawer .check {
+  margin-top: 12px;
 }
 
 /* models */

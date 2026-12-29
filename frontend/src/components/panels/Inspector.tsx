@@ -6,8 +6,8 @@ import { MAIN_ID, agentKeyOf, toolsOf } from "@/lib/spec";
 import { toolLabel } from "@/lib/tools";
 import type { AgentSpec, ModelCatalog, SubAgentSpec, ToolInfo } from "@/lib/types";
 
+import { AgentTools } from "./AgentTools";
 import { ModelField } from "./ModelField";
-import { ToolChecklist } from "./ToolChecklist";
 
 interface InspectorProps {
   spec: AgentSpec;
@@ -77,7 +77,12 @@ function MainInspector({ spec, catalog, models, onSpec, onToggleTool, onDeleteAg
           <small>The plan shows up in the run notebook as it changes.</small>
         </span>
       </label>
-      <ToolChecklist catalog={catalog} selected={spec.tools} onToggle={(tool, on) => onToggleTool(MAIN_ID, tool, on)} />
+      <AgentTools
+        agent={spec.name}
+        catalog={catalog}
+        selected={spec.tools}
+        onToggle={(tool, on) => onToggleTool(MAIN_ID, tool, on)}
+      />
       <hr />
       <div className="panel-actions">
         <button className="button danger" type="button" onClick={onDeleteAgent}>
@@ -153,7 +158,8 @@ function SubagentInspector({
         fallback="Same as the main agent"
         onChange={(model) => patch({ model })}
       />
-      <ToolChecklist
+      <AgentTools
+        agent={subagent.name}
         catalog={catalog}
         selected={subagent.tools}
         onToggle={(tool, on) => onToggleTool(subagent.name, tool, on)}
