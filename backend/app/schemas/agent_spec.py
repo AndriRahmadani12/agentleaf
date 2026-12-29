@@ -13,8 +13,9 @@ class SubAgentSpec(BaseModel):
         description="Kebab-case identifier the main agent uses to delegate, e.g. web-researcher."
     )
     description: str = Field(description="One or two sentences telling the main agent when to delegate here.")
-    instructions: str = Field(description="System prompt for this subagent: role, steps, output format.")
+    # the architect fills fields in this order, so it knows the tools when it writes the instructions
     tools: list[str] = Field(description="Names of tools from the catalog this subagent may call.")
+    instructions: str = Field(description="System prompt for this subagent: role, steps, output format.")
     # picked by the user, hidden from the schema so the architect never makes one up; None means same as the main agent
     model: SkipJsonSchema[str | None] = None
 
@@ -37,10 +38,10 @@ class SubAgentSpec(BaseModel):
 class AgentSpec(BaseModel):
     name: str = Field(description="Short human readable name of the agent.")
     description: str = Field(description="One sentence on what the agent does for the user.")
+    tools: list[str] = Field(description="Names of tools from the catalog the main agent may call directly.")
     instructions: str = Field(
         description="System prompt for the main agent: goal, how to plan, when to delegate."
     )
-    tools: list[str] = Field(description="Names of tools from the catalog the main agent may call directly.")
     subagents: list[SubAgentSpec] = Field(
         description="Specialists the main agent can delegate to. Can be empty."
     )

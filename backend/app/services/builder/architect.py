@@ -22,7 +22,9 @@ Design rules:
 - Instructions are full system prompts in second person: role, step by step method,
   quality bar and the exact shape of the output. Main agent instructions also say when
   to delegate to each subagent.
-- Use only tools from this catalog, and give each agent only the tools it needs:
+- Instructions name every tool the agent has and say when to use it, the most specific
+  tool first. An agent tends to skip a tool its instructions never mention.
+- Use only tools from this catalog, and give each agent only the few tools its job needs:
 {catalog}
 - When an agent should hand the user a report, brief, plan, article or any other
   deliverable, give that agent write_document so the result is saved for the user. When the
