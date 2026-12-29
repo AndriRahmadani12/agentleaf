@@ -1,8 +1,12 @@
 import json
 from typing import Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from httpx import AsyncClient
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.repositories.document import DocumentRepository
+from app.services.document import DocumentService
 
 BASE = "/api/v1/agents"
 
@@ -75,3 +79,23 @@ async def test_delete_then_missing(client: AsyncClient) -> None:
 async def test_unknown_agent_run_is_404(client: AsyncClient) -> None:
     response = await client.post(f"{BASE}/{uuid4()}/runs", json={"message": "hi"})
     assert response.status_code == 404
+
+
+async def test_documents_list_read_and_download(client: AsyncClient, session: AsyncSession) -> None:
+    agent = await create(client)
+    service = DocumentService(session, DocumentRepository(session))
+    doc = await service.save(UUID(agent["id"]), "t1", "Market brief: Acme", "# Acme", "writer")
+
+    listed = (await client.get(f"{BASE}/{agent['id']}/documents")).json()["data"]
+    read = (await client.get(f"/api/v1/documents/{doc.id}")).json()["data"]
+    download = await client.get(f"/api/v1/documents/{doc.id}/download")
+
+    assert [d["title"] for d in listed] == ["Market brief: Acme"]
+    assert (read["content"], read["author"]) == ("# Acme", "writer")
+    assert download.text == "# Acme"
+    assert 'filename="market-brief-acme.md"' in download.headers["content-disposition"]
+
+
+async def test_missing_document_is_404(client: AsyncClient) -> None:
+    response = await client.get(f"/api/v1/documents/{uuid4()}")
+    assert (response.status_code, response.json()["error"]["code"]) == (404, "document_not_found")

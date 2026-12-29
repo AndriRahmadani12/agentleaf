@@ -4,11 +4,14 @@ from typing import Annotated
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.infrastructures.database import get_session
+from app.infrastructures.database import get_session, session_factory
 from app.infrastructures.llm import get_chat_model
 from app.repositories.agent import AgentRepository
+from app.repositories.document import DocumentRepository
 from app.services.agent import AgentService
-from app.services.builder import AgentArchitect, AgentRuntime, ToolRegistry
+from app.services.builder import AgentArchitect, AgentRuntime, DocumentToolFactory, ToolRegistry
+from app.services.builder.tools import BUILTIN_TOOLS
+from app.services.document import DocumentService
 from app.services.run import RunService
 
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
@@ -16,7 +19,7 @@ SessionDep = Annotated[AsyncSession, Depends(get_session)]
 
 @lru_cache
 def get_registry() -> ToolRegistry:
-    return ToolRegistry()
+    return ToolRegistry([*BUILTIN_TOOLS, DocumentToolFactory(session_factory).build()])
 
 
 def get_architect(registry: Annotated[ToolRegistry, Depends(get_registry)]) -> AgentArchitect:
@@ -48,5 +51,10 @@ def get_run_service(
     return RunService(AgentRepository(session), runtime, registry)
 
 
+def get_document_service(session: SessionDep) -> DocumentService:
+    return DocumentService(session, DocumentRepository(session))
+
+
 AgentServiceDep = Annotated[AgentService, Depends(get_agent_service)]
+DocumentServiceDep = Annotated[DocumentService, Depends(get_document_service)]
 RunServiceDep = Annotated[RunService, Depends(get_run_service)]
