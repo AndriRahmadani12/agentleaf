@@ -614,6 +614,55 @@ mark {
   min-height: 0;
 }
 
+.workspace-body.running {
+  grid-template-columns: minmax(0, 1fr) minmax(360px, 45%);
+}
+
+.modes {
+  display: flex;
+  border: 1px solid var(--leaf);
+  border-radius: var(--radius);
+}
+
+.modes a {
+  padding: 7px 18px;
+  color: var(--leaf);
+  text-decoration: none;
+}
+
+.modes a[aria-current] {
+  background: var(--leaf);
+  color: var(--on-leaf);
+}
+
+.run {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  min-width: 0;
+  min-height: 0;
+  background: var(--sheet);
+}
+
+.run-log {
+  overflow-y: auto;
+  padding: 28px 24px;
+}
+
+.run-log > * {
+  max-width: 72ch;
+}
+
+.run-log section + section {
+  border-top: 1px solid var(--rule);
+  margin-top: 24px;
+  padding-top: 24px;
+}
+
+.run-intro p {
+  color: var(--graphite);
+  margin-top: 6px;
+}
+
 .canvas {
   position: relative;
   min-height: 0;
@@ -694,8 +743,21 @@ mark {
     grid-template-columns: 1fr;
   }
 
+  .workspace-body.running {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .canvas {
     height: 58dvh;
+  }
+
+  .run {
+    height: 76dvh;
+  }
+
+  .topbar h1 {
+    flex-basis: 100%;
+    order: -1;
   }
 
   .side {
@@ -778,6 +840,14 @@ mark {
   display: grid;
   grid-template-rows: auto 1fr;
   height: 100%;
+}
+
+.read-only {
+  grid-template-rows: 1fr;
+}
+
+.read-only .react-flow__handle {
+  opacity: 0;
 }
 
 .canvas-flow {
@@ -925,7 +995,9 @@ mark {
 
 .run-form {
   display: grid;
-  gap: 10px;
+  gap: 12px;
+  padding: 16px 24px 20px;
+  border-top: 1px solid var(--rule);
 }
 
 .notebook {
@@ -937,7 +1009,7 @@ mark {
 
 .entry {
   display: grid;
-  grid-template-columns: 76px 1fr;
+  grid-template-columns: 92px minmax(0, 1fr);
 }
 
 .entry-margin {
@@ -949,6 +1021,7 @@ mark {
 }
 
 .entry-margin time {
+  white-space: nowrap;
   font-size: var(--t13);
   font-variant-numeric: tabular-nums;
   color: var(--graphite);

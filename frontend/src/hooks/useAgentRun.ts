@@ -55,3 +55,5 @@ export function useAgentRun(id: string) {
   const latest = turns.at(-1)?.events ?? [];
   return { turns, latest, running, start, stop, reset };
 }
+
+export type AgentRun = ReturnType<typeof useAgentRun>;

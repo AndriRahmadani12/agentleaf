@@ -2,14 +2,14 @@
 
 import { ReactFlowProvider, type Edge } from "@xyflow/react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 
 import { FlowCanvas } from "@/components/canvas/FlowCanvas";
 import { Inspector } from "@/components/panels/Inspector";
 import { RevisePanel } from "@/components/panels/RevisePanel";
-import { DocumentsPanel } from "@/components/panels/DocumentsPanel";
-import { RunNotebook } from "@/components/panels/RunNotebook";
+import { RunView } from "@/components/RunView";
+import { Tabs } from "@/components/Tabs";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useAgentDraft, type SaveState } from "@/hooks/useAgentDraft";
 import { useAgentRun } from "@/hooks/useAgentRun";
@@ -30,13 +30,11 @@ import {
 } from "@/lib/spec";
 import type { Layout } from "@/lib/types";
 
-type Tab = "edit" | "revise" | "run" | "documents";
+type Tab = "edit" | "revise";
 
 const TABS: { id: Tab; label: string }[] = [
-  { id: "edit", label: "Edit" },
+  { id: "edit", label: "Details" },
   { id: "revise", label: "Ask for changes" },
-  { id: "run", label: "Run" },
-  { id: "documents", label: "Documents" },
 ];
 
 const SAVE_STATUS: Record<SaveState, { word: string; tone: string }> = {
@@ -55,19 +53,21 @@ export function Workspace({ id }: { id: string }) {
 
 function WorkspaceInner({ id }: { id: string }) {
   const router = useRouter();
+  const running = useSearchParams().get("mode") === "run";
   const draft = useAgentDraft(id);
   const run = useAgentRun(id);
   const { spec, layout, catalog, setSpec, setLayout } = draft;
   const [selectedId, setSelectedId] = useState<string>(MAIN_ID);
   const [tab, setTab] = useState<Tab>("edit");
   const [measured, setMeasured] = useState<Record<string, Measured>>({});
-  const [openDocumentId, setOpenDocumentId] = useState<string | null>(null);
-  const savedDocuments = run.turns.flatMap((t) => t.events).filter((e) => e.type === "document").length;
 
   const active = useMemo(() => activityFrom(run.latest, run.running), [run.latest, run.running]);
   const graph = useMemo(
-    () => (spec ? buildGraph({ agentId: id, spec, layout, catalog, measured, selectedId, active }) : null),
-    [id, spec, layout, catalog, measured, selectedId, active],
+    () =>
+      spec
+        ? buildGraph({ agentId: id, spec, layout, catalog, measured, selectedId: running ? "" : selectedId, active })
+        : null,
+    [id, spec, layout, catalog, measured, running, selectedId, active],
   );
 
   const positions = useCallback(
@@ -167,6 +167,23 @@ function WorkspaceInner({ id }: { id: string }) {
   }
 
   const status = SAVE_STATUS[draft.saveState];
+  const canvas = (
+    <FlowCanvas
+      readOnly={running}
+      nodes={graph.nodes}
+      edges={graph.edges}
+      catalog={catalog}
+      onMove={(nodeId, p) => setLayout((l) => ({ ...positions(), ...l, [nodeId]: p }))}
+      onMeasure={(nodeId, size) => setMeasured((m) => ({ ...m, [nodeId]: size }))}
+      onSelect={select}
+      onRemoveNode={removeNode}
+      onRemoveEdge={removeEdge}
+      onConnectTool={connectTool}
+      onAddSubagent={addSubagentNode}
+      onAddTool={addToolNode}
+      onTidy={() => setLayout((l) => tidyLayout(spec, l))}
+    />
+  );
 
   return (
     <div className="workspace">
@@ -175,101 +192,69 @@ function WorkspaceInner({ id }: { id: string }) {
         <Link href="/catalog">Catalog</Link>
         <Link href="/models">Models</Link>
         <h1>{spec.name}</h1>
-        <span className={`status ${status.tone}`}>{status.word}</span>
+        <nav className="modes" aria-label="Mode">
+          <Link href={`/agents/${id}`} aria-current={running ? undefined : "page"}>
+            Edit
+          </Link>
+          <Link href={`/agents/${id}?mode=run`} aria-current={running ? "page" : undefined}>
+            Run
+          </Link>
+        </nav>
+        {!running && run.running && <span className="status busy">Running</span>}
+        {!running && <span className={`status ${status.tone}`}>{status.word}</span>}
         <ThemeToggle />
-        <button
-          className="button"
-          type="button"
-          disabled={draft.saveState !== "dirty"}
-          onClick={() => draft.save(positions())}
-        >
-          Save
-        </button>
+        {!running && (
+          <button
+            className="button"
+            type="button"
+            disabled={draft.saveState !== "dirty"}
+            onClick={() => draft.save(positions())}
+          >
+            Save
+          </button>
+        )}
       </header>
-      <div className="workspace-body">
-        <div className="canvas">
-          <FlowCanvas
-            nodes={graph.nodes}
-            edges={graph.edges}
-            catalog={catalog}
-            onMove={(nodeId, p) => setLayout((l) => ({ ...positions(), ...l, [nodeId]: p }))}
-            onMeasure={(nodeId, size) => setMeasured((m) => ({ ...m, [nodeId]: size }))}
-            onSelect={select}
-            onRemoveNode={removeNode}
-            onRemoveEdge={removeEdge}
-            onConnectTool={connectTool}
-            onAddSubagent={addSubagentNode}
-            onAddTool={addToolNode}
-            onTidy={() => setLayout((l) => tidyLayout(spec, l))}
-          />
+      {running ? (
+        <RunView
+          agentId={id}
+          spec={spec}
+          run={run}
+          unsaved={draft.saveState === "dirty"}
+          error={draft.error}
+          onBeforeRun={() => (draft.saveState === "saved" ? Promise.resolve(true) : draft.save(positions()))}
+          flow={canvas}
+        />
+      ) : (
+        <div className="workspace-body">
+          <div className="canvas">{canvas}</div>
+          <aside className="side">
+            <Tabs tabs={TABS} current={tab} onChange={setTab} />
+            <div className="panel" role="tabpanel">
+              {draft.error && <p className="error">{draft.error}</p>}
+              {tab === "edit" && (
+                <Inspector
+                  spec={spec}
+                  catalog={catalog}
+                  models={draft.models}
+                  selectedId={selectedId}
+                  onSpec={setSpec}
+                  onToggleTool={toggleTool}
+                  onRenameSubagent={renameSubagent}
+                  onRemoveNode={removeNode}
+                  onDeleteAgent={deleteAgent}
+                />
+              )}
+              {tab === "revise" && (
+                <RevisePanel
+                  originalPrompt={draft.agent?.prompt ?? ""}
+                  busy={draft.busy}
+                  onRevise={(prompt) => draft.revise(prompt, positions())}
+                />
+              )}
+            </div>
+          </aside>
         </div>
-        <aside className="side">
-          <div className="tabs" role="tablist">
-            {TABS.map((t) => (
-              <button
-                key={t.id}
-                className="tab"
-                role="tab"
-                type="button"
-                aria-selected={tab === t.id}
-                onClick={() => setTab(t.id)}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
-          <div className="panel" role="tabpanel">
-            {draft.error && <p className="error">{draft.error}</p>}
-            {tab === "edit" && (
-              <Inspector
-                spec={spec}
-                catalog={catalog}
-                models={draft.models}
-                selectedId={selectedId}
-                onSpec={setSpec}
-                onToggleTool={toggleTool}
-                onRenameSubagent={renameSubagent}
-                onRemoveNode={removeNode}
-                onDeleteAgent={deleteAgent}
-              />
-            )}
-            {tab === "revise" && (
-              <RevisePanel
-                originalPrompt={draft.agent?.prompt ?? ""}
-                busy={draft.busy}
-                onRevise={(prompt) => draft.revise(prompt, positions())}
-              />
-            )}
-            {tab === "run" && (
-              <RunNotebook
-                mainName={spec.name}
-                turns={run.turns}
-                running={run.running}
-                onRun={(message) =>
-                  run.start(message, () =>
-                    draft.saveState === "saved" ? Promise.resolve(true) : draft.save(positions()),
-                  )
-                }
-                onStop={run.stop}
-                onReset={run.reset}
-                onOpenDocument={(documentId) => {
-                  setOpenDocumentId(documentId);
-                  setTab("documents");
-                }}
-              />
-            )}
-            {tab === "documents" && (
-              <DocumentsPanel
-                agentId={id}
-                mainName={spec.name}
-                refreshKey={savedDocuments}
-                openId={openDocumentId}
-                onOpen={setOpenDocumentId}
-              />
-            )}
-          </div>
-        </aside>
-      </div>
+      )}
     </div>
   );
 }

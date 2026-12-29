@@ -36,7 +36,7 @@ The API has no authentication, so the ports are only reachable from this machine
 
 ## Models
 
-Connect OpenAI, Azure OpenAI, Anthropic, Gemini, OpenRouter, Groq, DeepSeek, Mistral, Ollama or any other service that speaks the OpenAI protocol on the Models page, then pick the models to use. One of them is the default; an agent or subagent can have its own in the Edit tab. A model is tried with a tool call before it is added, since agents cannot work without tools.
+Connect OpenAI, Azure OpenAI, Anthropic, Gemini, OpenRouter, Groq, DeepSeek, Mistral, Ollama or any other service that speaks the OpenAI protocol on the Models page, then pick the models to use. One of them is the default; an agent or subagent can have its own while editing it. A model is tried with a tool call before it is added, since agents cannot work without tools.
 
 For Azure OpenAI, paste the URL of the resource. With an API version the classic `/openai/deployments/...` API is used, without one the versionless `/openai/v1` API. The list shows your deployments.
 

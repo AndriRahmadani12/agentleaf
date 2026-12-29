@@ -19,21 +19,25 @@ const timeFormat = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute:
 
 interface RunNotebookProps {
   mainName: string;
+  description: string;
   turns: Turn[];
   running: boolean;
+  unsaved: boolean;
+  error: string | null;
   onRun: (message: string) => void;
   onStop: () => void;
   onReset: () => void;
   onOpenDocument: (id: string) => void;
 }
 
-export function RunNotebook({ mainName, turns, running, onRun, onStop, onReset, onOpenDocument }: RunNotebookProps) {
+export function RunNotebook(props: RunNotebookProps) {
+  const { mainName, description, turns, running, unsaved, error, onRun, onStop, onReset, onOpenDocument } = props;
   const [message, setMessage] = useState("");
-  const end = useRef<HTMLDivElement>(null);
+  const log = useRef<HTMLDivElement>(null);
   const eventCount = turns.reduce((n, t) => n + t.events.length, 0);
 
   useEffect(() => {
-    end.current?.scrollIntoView({ block: "nearest" });
+    log.current?.scrollTo(0, log.current.scrollHeight);
   }, [eventCount, turns.length]);
 
   function submit(event: React.FormEvent) {
@@ -43,26 +47,43 @@ export function RunNotebook({ mainName, turns, running, onRun, onStop, onReset, 
   }
 
   return (
-    <>
+    <main className="run">
+      <div className="run-log" ref={log}>
+        {turns.length === 0 && (
+          <div className="run-intro">
+            <h2>{mainName}</h2>
+            <p>{description}</p>
+          </div>
+        )}
+        {turns.map((turn, i) => (
+          <section key={i}>
+            <ol className="notebook">
+              <Entry at={turn.at} stage="You">
+                {turn.message}
+              </Entry>
+              {turn.events
+                .filter((e) => e.type !== "done")
+                .map((event, j) => (
+                  <EventEntry key={j} event={event} mainName={mainName} onOpenDocument={onOpenDocument} />
+                ))}
+            </ol>
+          </section>
+        ))}
+      </div>
       <form className="run-form" onSubmit={submit}>
-        <div className="panel-title">
-          <h2>Run</h2>
-          <p>Unsaved edits are saved before the run starts.</p>
-        </div>
-        <label className="field">
-          <span>Message</span>
-          <textarea
-            className="textarea prose"
-            rows={3}
-            maxLength={MESSAGE_LIMIT}
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && message.trim() && !running) submit(e);
-            }}
-            placeholder="Ask the agent something"
-          />
-        </label>
+        {error && <p className="error">{error}</p>}
+        <textarea
+          className="textarea prose"
+          aria-label="Message"
+          rows={3}
+          maxLength={MESSAGE_LIMIT}
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && message.trim() && !running) submit(e);
+          }}
+          placeholder="Ask the agent something"
+        />
         <div className="panel-actions">
           {running ? (
             <button className="button quiet" type="button" onClick={onStop}>
@@ -79,25 +100,10 @@ export function RunNotebook({ mainName, turns, running, onRun, onStop, onReset, 
               Start a new conversation
             </button>
           )}
+          {!running && unsaved && <span className="hint">Your unsaved edits are saved first.</span>}
         </div>
       </form>
-      {turns.map((turn, i) => (
-        <section key={i}>
-          <hr />
-          <ol className="notebook">
-            <Entry at={turn.at} stage="You">
-              {turn.message}
-            </Entry>
-            {turn.events
-              .filter((e) => e.type !== "done")
-              .map((event, j) => (
-                <EventEntry key={j} event={event} mainName={mainName} onOpenDocument={onOpenDocument} />
-              ))}
-          </ol>
-        </section>
-      ))}
-      <div ref={end} />
-    </>
+    </main>
   );
 }
 

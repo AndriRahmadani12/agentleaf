@@ -22,6 +22,8 @@ import { edgeTypes } from "./BranchEdges";
 import { nodeTypes } from "./FlowNodes";
 
 interface FlowCanvasProps {
+  /** Only shows the flow: no toolbar, moving, selecting or connecting. */
+  readOnly: boolean;
   nodes: FlowNode[];
   edges: Edge[];
   catalog: ToolInfo[];
@@ -39,7 +41,7 @@ interface FlowCanvasProps {
 const FIT = { padding: 0.1, maxZoom: 1.1 };
 
 export function FlowCanvas(props: FlowCanvasProps) {
-  const { nodes, edges, catalog } = props;
+  const { nodes, edges, catalog, readOnly } = props;
   const [toolChoice, setToolChoice] = useState("");
   const { fitView } = useReactFlow();
   const theme = useTheme();
@@ -83,33 +85,35 @@ export function FlowCanvas(props: FlowCanvasProps) {
   }
 
   return (
-    <div className="canvas-wrap">
-      <div className="canvas-toolbar">
-        <button className="button quiet" type="button" onClick={props.onAddSubagent}>
-          Add subagent
-        </button>
-        <select
-          className="select"
-          aria-label="Add a tool"
-          value={toolChoice}
-          onChange={(e) => addTool(e.target.value)}
-          disabled={!addable.length}
-        >
-          <option value="">Add tool</option>
-          {groupTools(addable).map((group) => (
-            <optgroup key={group.title} label={group.title}>
-              {group.tools.map((t) => (
-                <option key={t.name} value={t.name}>
-                  {toolLabel(t.name)}
-                </option>
-              ))}
-            </optgroup>
-          ))}
-        </select>
-        <button className="button quiet" type="button" onClick={tidy}>
-          Tidy up
-        </button>
-      </div>
+    <div className={`canvas-wrap ${readOnly ? "read-only" : ""}`}>
+      {!readOnly && (
+        <div className="canvas-toolbar">
+          <button className="button quiet" type="button" onClick={props.onAddSubagent}>
+            Add subagent
+          </button>
+          <select
+            className="select"
+            aria-label="Add a tool"
+            value={toolChoice}
+            onChange={(e) => addTool(e.target.value)}
+            disabled={!addable.length}
+          >
+            <option value="">Add tool</option>
+            {groupTools(addable).map((group) => (
+              <optgroup key={group.title} label={group.title}>
+                {group.tools.map((t) => (
+                  <option key={t.name} value={t.name}>
+                    {toolLabel(t.name)}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+          <button className="button quiet" type="button" onClick={tidy}>
+            Tidy up
+          </button>
+        </div>
+      )}
       <div className="canvas-flow">
         <ReactFlow
           nodes={nodes}
@@ -121,7 +125,12 @@ export function FlowCanvas(props: FlowCanvasProps) {
           onConnect={(c: Connection) => props.onConnectTool(c.source, c.target)}
           isValidConnection={isValidConnection}
           onPaneClick={() => props.onSelect(null)}
-          deleteKeyCode={["Backspace", "Delete"]}
+          nodesDraggable={!readOnly}
+          nodesConnectable={!readOnly}
+          nodesFocusable={!readOnly}
+          edgesFocusable={!readOnly}
+          elementsSelectable={!readOnly}
+          deleteKeyCode={readOnly ? null : ["Backspace", "Delete"]}
           colorMode={theme}
           fitView
           fitViewOptions={FIT}
