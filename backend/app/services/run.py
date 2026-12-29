@@ -21,4 +21,4 @@ class RunService:
             raise AgentNotFoundError(agent_id)
         spec = AgentSpec.model_validate(agent.spec)
         self._registry.validate(spec)
-        return self._runtime.stream(spec, payload.message, payload.thread_id)
+        return self._runtime.stream(spec, payload.message, payload.thread_id, agent_id)
