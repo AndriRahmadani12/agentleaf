@@ -4,9 +4,10 @@ from uuid import UUID
 from fastapi import APIRouter, status
 from fastapi.responses import StreamingResponse
 
-from app.api.deps import AgentServiceDep, DocumentServiceDep, RunServiceDep
+from app.api.deps import AgentServiceDep, ConversationServiceDep, DocumentServiceDep, RunServiceDep
 from app.schemas.agent import AgentCreate, AgentRead, AgentRevise, AgentSummary, AgentUpdate
 from app.schemas.common import ResponseEnvelope
+from app.schemas.conversation import ConversationSummary
 from app.schemas.document import DocumentSummary
 from app.schemas.run import RunCreate
 
@@ -57,6 +58,15 @@ async def run_agent(agent_id: UUID, payload: RunCreate, service: RunServiceDep) 
             yield event.to_sse()
 
     return StreamingResponse(sse(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
+
+
+@router.get("/{agent_id}/conversations")
+async def list_agent_conversations(
+    agent_id: UUID, agents: AgentServiceDep, conversations: ConversationServiceDep
+) -> ResponseEnvelope[list[ConversationSummary]]:
+    await agents.get(agent_id)
+    found = await conversations.list_for_agent(agent_id)
+    return ResponseEnvelope(data=[ConversationSummary.model_validate(c) for c in found])
 
 
 @router.get("/{agent_id}/documents")

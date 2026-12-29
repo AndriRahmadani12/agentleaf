@@ -3,7 +3,7 @@ from typing import Any
 
 import pytest
 from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
-from langchain_core.messages import AIMessage
+from langchain_core.messages import AIMessage, HumanMessage
 from langchain_core.tools import tool
 from pydantic import Field
 
@@ -173,3 +173,21 @@ async def test_a_new_question_starts_the_count_again(registry: ToolRegistry) -> 
     for answer in ("one", "two"):
         events = [e async for e in runtime.stream(spec, "hi", thread_id="same")]
         assert [e.content for e in events if e.type == "answer"] == [answer]
+
+
+async def test_history_fills_in_only_for_a_forgotten_thread(registry: ToolRegistry) -> None:
+    llm = ScriptedChatModel(messages=script(AIMessage("one"), AIMessage("two")))
+    runtime = AgentRuntime(models_with(llm), registry)
+    spec = make_spec(subagents=[], planning=False)
+    history = [HumanMessage("old question"), AIMessage("old answer")]
+    for _ in range(2):
+        [e async for e in runtime.stream(spec, "hi", thread_id="t", history=history)]
+    state = await runtime.build(spec).aget_state({"configurable": {"thread_id": "t"}})
+    assert [m.text for m in state.values["messages"]] == [
+        "old question",
+        "old answer",
+        "hi",
+        "one",
+        "hi",
+        "two",
+    ]

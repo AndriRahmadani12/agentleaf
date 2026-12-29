@@ -1,10 +1,11 @@
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator, AsyncIterator, Sequence
 from typing import Any
 from uuid import UUID
 
 import pytest
 from httpx import ASGITransport, AsyncClient
 from langchain_core.language_models import BaseChatModel, FakeListChatModel
+from langchain_core.messages import BaseMessage
 from mcp.types import Tool
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
@@ -102,9 +103,17 @@ def models_with(llm: Any) -> ModelRegistry:
 
 
 class FakeRuntime:
+    history: list[str] = []
+
     async def stream(
-        self, spec: AgentSpec, message: str, thread_id: str | None = None, agent_id: UUID | None = None
-    ) -> AsyncIterator[RunEvent]:
+        self,
+        spec: AgentSpec,
+        message: str,
+        thread_id: str | None = None,
+        agent_id: UUID | None = None,
+        history: Sequence[BaseMessage] = (),
+    ) -> AsyncGenerator[RunEvent, None]:
+        self.history = [m.text for m in history]
         yield RunEvent(type="answer", content=f"{spec.name}: {message}")
         yield RunEvent(type="done")
 

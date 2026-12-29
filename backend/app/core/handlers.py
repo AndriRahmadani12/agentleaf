@@ -7,6 +7,7 @@ from app.core.exceptions import (
     AgentSpecInvalidError,
     AppError,
     ArchitectError,
+    ConversationNotFoundError,
     DocumentNotFoundError,
     McpConnectionError,
     McpServerNameTakenError,
@@ -20,6 +21,7 @@ from app.core.exceptions import (
 
 STATUS_BY_ERROR: dict[type[AppError], int] = {
     AgentNotFoundError: status.HTTP_404_NOT_FOUND,
+    ConversationNotFoundError: status.HTTP_404_NOT_FOUND,
     DocumentNotFoundError: status.HTTP_404_NOT_FOUND,
     McpServerNotFoundError: status.HTTP_404_NOT_FOUND,
     McpServerNameTakenError: status.HTTP_409_CONFLICT,

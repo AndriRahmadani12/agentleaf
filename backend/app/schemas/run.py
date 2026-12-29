@@ -1,5 +1,6 @@
 from datetime import UTC, datetime
 from typing import Any, Literal
+from uuid import UUID
 
 from pydantic import BaseModel, Field
 
@@ -21,7 +22,7 @@ RunEventType = Literal[
 
 class RunCreate(BaseModel):
     message: str = Field(min_length=1, max_length=8000)
-    thread_id: str | None = Field(default=None, max_length=64)
+    thread_id: UUID | None = None
 
 
 class TodoItem(BaseModel):

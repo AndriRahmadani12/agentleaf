@@ -82,6 +82,13 @@ class ModelNotConfiguredError(AppError):
         )
 
 
+class ConversationNotFoundError(AppError):
+    code = "conversation_not_found"
+
+    def __init__(self, conversation_id: UUID) -> None:
+        super().__init__(f"No conversation with ID {conversation_id}.")
+
+
 class DocumentNotFoundError(AppError):
     code = "document_not_found"
 
