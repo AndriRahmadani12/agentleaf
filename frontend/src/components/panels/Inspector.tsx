@@ -4,13 +4,15 @@ import { useEffect, useState } from "react";
 
 import { MAIN_ID, agentKeyOf, toolsOf } from "@/lib/spec";
 import { toolLabel } from "@/lib/tools";
-import type { AgentSpec, SubAgentSpec, ToolInfo } from "@/lib/types";
+import type { AgentSpec, ModelCatalog, SubAgentSpec, ToolInfo } from "@/lib/types";
 
+import { ModelField } from "./ModelField";
 import { ToolChecklist } from "./ToolChecklist";
 
 interface InspectorProps {
   spec: AgentSpec;
   catalog: ToolInfo[];
+  models: ModelCatalog;
   selectedId: string;
   onSpec: (update: (spec: AgentSpec) => AgentSpec) => void;
   onToggleTool: (agentKey: string, tool: string, on: boolean) => void;
@@ -28,7 +30,8 @@ export function Inspector(props: InspectorProps) {
   return <MainInspector {...props} />;
 }
 
-function MainInspector({ spec, catalog, onSpec, onToggleTool, onDeleteAgent }: InspectorProps) {
+function MainInspector({ spec, catalog, models, onSpec, onToggleTool, onDeleteAgent }: InspectorProps) {
+  const defaultModel = models.default_ref ?? models.env_model;
   return (
     <>
       <div className="panel-title">
@@ -57,6 +60,12 @@ function MainInspector({ spec, catalog, onSpec, onToggleTool, onDeleteAgent }: I
           onChange={(e) => onSpec((s) => ({ ...s, instructions: e.target.value }))}
         />
       </label>
+      <ModelField
+        models={models}
+        value={spec.model}
+        fallback={defaultModel ? `Default, ${defaultModel}` : "Default model"}
+        onChange={(model) => onSpec((s) => ({ ...s, model }))}
+      />
       <label className="check">
         <input
           type="checkbox"
@@ -82,6 +91,7 @@ function MainInspector({ spec, catalog, onSpec, onToggleTool, onDeleteAgent }: I
 function SubagentInspector({
   subagent,
   catalog,
+  models,
   onSpec,
   onToggleTool,
   onRenameSubagent,
@@ -137,6 +147,12 @@ function SubagentInspector({
           onChange={(e) => patch({ instructions: e.target.value })}
         />
       </label>
+      <ModelField
+        models={models}
+        value={subagent.model}
+        fallback="Same as the main agent"
+        onChange={(model) => patch({ model })}
+      />
       <ToolChecklist
         catalog={catalog}
         selected={subagent.tools}

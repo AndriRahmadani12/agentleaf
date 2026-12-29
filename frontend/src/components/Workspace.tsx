@@ -173,6 +173,7 @@ function WorkspaceInner({ id }: { id: string }) {
       <header className="topbar">
         <Link href="/">All agents</Link>
         <Link href="/catalog">Catalog</Link>
+        <Link href="/models">Models</Link>
         <h1>{spec.name}</h1>
         <span className={`status ${status.tone}`}>{status.word}</span>
         <ThemeToggle />
@@ -222,6 +223,7 @@ function WorkspaceInner({ id }: { id: string }) {
               <Inspector
                 spec={spec}
                 catalog={catalog}
+                models={draft.models}
                 selectedId={selectedId}
                 onSpec={setSpec}
                 onToggleTool={toggleTool}

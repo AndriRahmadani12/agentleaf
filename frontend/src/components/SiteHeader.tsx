@@ -8,6 +8,7 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 const LINKS = [
   { href: "/", label: "Agents" },
   { href: "/catalog", label: "Catalog" },
+  { href: "/models", label: "Models" },
 ];
 
 export function SiteHeader() {

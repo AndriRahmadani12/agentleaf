@@ -9,7 +9,7 @@ export type NodeKind = "main" | "subagent" | "tool";
 interface NodeText {
   title: string;
   detail: string;
-  meta?: string;
+  notes?: string[];
 }
 
 export interface FlowNodeData extends NodeText, Record<string, unknown> {
@@ -91,6 +91,10 @@ function firstLine(text: string, fallback: string): string {
   return text.trim().split("\n")[0] || fallback;
 }
 
+function modelNote(ref: string | null): string[] {
+  return ref ? [`Thinks with ${ref.slice(ref.indexOf("/") + 1)}`] : [];
+}
+
 export function buildGraph({ spec, layout, catalog, measured, selectedId, active }: GraphInput) {
   const tools = toolNames(spec, layout);
   const ids = [MAIN_ID, ...spec.subagents.map((s) => subId(s.name)), ...tools.map(toolId)];
@@ -110,17 +114,21 @@ export function buildGraph({ spec, layout, catalog, measured, selectedId, active
     node(MAIN_ID, "main", {
       title: spec.name,
       detail: firstLine(spec.description, "No description yet"),
-      meta: spec.planning ? "Plans with a todo list" : undefined,
+      notes: [...(spec.planning ? ["Plans with a todo list"] : []), ...modelNote(spec.model)],
     }),
     ...spec.subagents.map((s) =>
-      node(subId(s.name), "subagent", { title: s.name, detail: firstLine(s.description, "Say when to delegate here") }),
+      node(subId(s.name), "subagent", {
+        title: s.name,
+        detail: firstLine(s.description, "Say when to delegate here"),
+        notes: modelNote(s.model),
+      }),
     ),
     ...tools.map((t) => {
       const info = catalog.find((c) => c.name === t);
       return node(toolId(t), "tool", {
         title: toolLabel(t),
         detail: info?.description ?? "Not in the tool catalog",
-        meta: info?.server ? `From ${info.server}` : undefined,
+        notes: info?.server ? [`From ${info.server}`] : undefined,
       });
     }),
   ];

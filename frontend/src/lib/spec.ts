@@ -49,7 +49,7 @@ export function addSubagent(spec: AgentSpec): { spec: AgentSpec; name: string } 
   let index = spec.subagents.length + 1;
   while (taken.has(`subagent-${index}`)) index += 1;
   const name = `subagent-${index}`;
-  const subagent: SubAgentSpec = { name, description: "", instructions: "", tools: [] };
+  const subagent: SubAgentSpec = { name, description: "", instructions: "", tools: [], model: null };
   return { spec: { ...spec, subagents: [...spec.subagents, subagent] }, name };
 }
 

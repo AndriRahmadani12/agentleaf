@@ -8,7 +8,7 @@ from app.models.agent import Agent
 from app.repositories.agent import AgentRepository
 from app.schemas.agent import AgentCreate, AgentRevise, AgentUpdate
 from app.schemas.agent_spec import AgentSpec
-from app.services.builder import AgentArchitect, ToolRegistry
+from app.services.builder import AgentArchitect, ModelRegistry, ToolRegistry
 
 
 class AgentService:
@@ -18,11 +18,13 @@ class AgentService:
         repository: AgentRepository,
         architect: AgentArchitect,
         registry: ToolRegistry,
+        models: ModelRegistry,
     ) -> None:
         self._session = session
         self._repository = repository
         self._architect = architect
         self._registry = registry
+        self._models = models
 
     async def list(self) -> Sequence[Agent]:
         return await self._repository.list_recent()
@@ -43,6 +45,7 @@ class AgentService:
         agent = await self.get(agent_id)
         if payload.spec is not None:
             self._registry.validate(payload.spec)
+            self._models.validate(payload.spec)
             self._apply_spec(agent, payload.spec)
         if payload.layout is not None:
             agent.layout = {key: pos.model_dump() for key, pos in payload.layout.items()}
