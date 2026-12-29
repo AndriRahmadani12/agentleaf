@@ -20,8 +20,12 @@ class Agent(IdMixin, TimestampMixin, Base):
         return len(self.spec.get("subagents", []))
 
     @property
-    def tool_count(self) -> int:
+    def tool_names(self) -> list[str]:
         tools = set(self.spec.get("tools", []))
         for sub in self.spec.get("subagents", []):
             tools.update(sub.get("tools", []))
-        return len(tools)
+        return sorted(tools)
+
+    @property
+    def tool_count(self) -> int:
+        return len(self.tool_names)

@@ -35,6 +35,7 @@ class AgentSummary(BaseModel):
     description: str
     subagent_count: int
     tool_count: int
+    tool_names: list[str]
     updated_at: datetime
 
 

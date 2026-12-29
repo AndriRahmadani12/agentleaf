@@ -23,6 +23,7 @@ async def test_create_list_get(client: AsyncClient) -> None:
     fetched = (await client.get(f"{BASE}/{agent['id']}")).json()["data"]
     assert [a["id"] for a in listed] == [agent["id"]]
     assert (listed[0]["subagent_count"], listed[0]["tool_count"]) == (1, 2)
+    assert listed[0]["tool_names"] == ["current_time", "wikipedia_search"]
     assert fetched["spec"]["name"] == "Researcher"
 
 
