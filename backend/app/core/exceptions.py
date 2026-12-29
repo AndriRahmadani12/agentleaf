@@ -24,6 +24,27 @@ class ArchitectError(AppError):
     code = "architect_failed"
 
 
+class McpServerNotFoundError(AppError):
+    code = "mcp_server_not_found"
+
+    def __init__(self, server_id: UUID) -> None:
+        super().__init__(f"No MCP server with ID {server_id}.")
+
+
+class McpServerNameTakenError(AppError):
+    code = "mcp_server_name_taken"
+
+    def __init__(self, name: str) -> None:
+        super().__init__(f"There is already an MCP server called {name}. Pick another name.")
+
+
+class McpConnectionError(AppError):
+    code = "mcp_connection_failed"
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(f"Could not use this MCP server: {reason}. Check the URL and the access token.")
+
+
 class DocumentNotFoundError(AppError):
     code = "document_not_found"
 
