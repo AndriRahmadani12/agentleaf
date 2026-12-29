@@ -29,6 +29,7 @@ import {
   withoutLayoutKey,
 } from "@/lib/spec";
 import type { Layout } from "@/lib/types";
+import { tokensByAgent } from "@/lib/usage";
 
 type Tab = "edit" | "revise";
 
@@ -62,12 +63,22 @@ function WorkspaceInner({ id }: { id: string }) {
   const [measured, setMeasured] = useState<Record<string, Measured>>({});
 
   const active = useMemo(() => activityFrom(run.latest, run.running), [run.latest, run.running]);
+  const tokens = useMemo(() => (running ? tokensByAgent(run.latest) : {}), [running, run.latest]);
   const graph = useMemo(
     () =>
       spec
-        ? buildGraph({ agentId: id, spec, layout, catalog, measured, selectedId: running ? "" : selectedId, active })
+        ? buildGraph({
+            agentId: id,
+            spec,
+            layout,
+            catalog,
+            measured,
+            selectedId: running ? "" : selectedId,
+            active,
+            tokens,
+          })
         : null,
-    [id, spec, layout, catalog, measured, running, selectedId, active],
+    [id, spec, layout, catalog, measured, running, selectedId, active, tokens],
   );
 
   const positions = useCallback(

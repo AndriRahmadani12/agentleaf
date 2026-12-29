@@ -2,8 +2,9 @@ from typing import Any
 
 from langchain_core.messages import AIMessage, BaseMessage, ToolMessage
 
-from app.schemas.run import DocumentRef, RunEvent, TodoItem
+from app.schemas.run import DocumentRef, RunEvent, TodoItem, TokenUsage
 from app.services.builder.document_tool import DOCUMENT_TOOLS
+from app.services.builder.middleware import STOPPED_TOOL_KEY
 
 DELEGATE_TOOL = "task"
 TODO_TOOL = "write_todos"
@@ -53,7 +54,12 @@ class RunEventMapper:
 
     def _from_ai(self, namespace: tuple[str, ...], message: AIMessage) -> list[RunEvent]:
         agent = self._agent(namespace)
+        if tool := message.response_metadata.get(STOPPED_TOOL_KEY):
+            return [RunEvent(type="stopped", agent=agent, tool=tool, content=message.text)]
         events = []
+        if used := message.usage_metadata:
+            usage = TokenUsage(input=used["input_tokens"], output=used["output_tokens"])
+            events.append(RunEvent(type="usage", agent=agent, usage=usage))
         if message.text.strip() and not message.tool_calls:
             # a subagent's closing text comes back again as the delegation report, so only the root reports it
             if not namespace:

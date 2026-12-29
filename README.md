@@ -58,6 +58,10 @@ The main agent is the trunk, subagents are leaves, and tools hang from the branc
 
 Edit and Run are separate modes. While an agent works, its branches light up and a notebook records each plan, handover, tool call and result with the time it happened.
 
+- **Token counts.** Each agent shows the tokens it used in the latest run, and every run ends with its total.
+- **Loop guard.** An agent that calls the same tool with the same input a third time is stopped before that call runs. A stuck subagent ends alone, tells the main agent why, and the rest of the run goes on.
+- **Stop button.** End a run yourself at any moment.
+
 ![A run of the Tech Stack Advisor agent: three subagents research at the same time, one scores the options, one writes the report](docs/images/demo.gif)
 
 <p align="center"><sub>A real run, sped up from about two minutes. Five subagents compare pgvector, Qdrant and Chroma, then save a spreadsheet and a report.</sub></p>

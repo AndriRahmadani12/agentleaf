@@ -6,6 +6,7 @@ import type { Turn } from "@/hooks/useAgentRun";
 import { api } from "@/lib/api";
 import { DOCUMENT_TOOLS, toolLabel } from "@/lib/tools";
 import type { RunEvent } from "@/lib/types";
+import { usageSummary } from "@/lib/usage";
 
 const MESSAGE_LIMIT = 8000;
 const NUMBER = /^-?\d[\d.,]*$/;
@@ -62,11 +63,12 @@ export function RunNotebook(props: RunNotebookProps) {
                 {turn.message}
               </Entry>
               {turn.events
-                .filter((e) => e.type !== "done")
+                .filter((e) => e.type !== "done" && e.type !== "usage")
                 .map((event, j) => (
                   <EventEntry key={j} event={event} mainName={mainName} onOpenDocument={onOpenDocument} />
                 ))}
             </ol>
+            {!(running && i === turns.length - 1) && <p className="hint num run-usage">{usageSummary(turn.events)}</p>}
           </section>
         ))}
       </div>
@@ -220,6 +222,16 @@ function EventEntry({ event, mainName, onOpenDocument }: EventEntryProps) {
       return (
         <Entry at={event.at} stage="Answer" kind="answer">
           {event.content}
+        </Entry>
+      );
+    case "stopped":
+      return (
+        <Entry at={event.at} stage="Stopped" kind="error">
+          {who}{" "}
+          {event.tool === "task"
+            ? "kept handing out the same task"
+            : `kept calling ${toolLabel(event.tool ?? "")} with the same input`}
+          , so it was stopped.
         </Entry>
       );
     case "error":

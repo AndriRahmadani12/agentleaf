@@ -78,3 +78,11 @@ def test_failed_document_write_stays_a_tool_result(mapper: RunEventMapper) -> No
     failed = ToolMessage("error: nope", name="write_document", tool_call_id="d2")
     [event] = mapper.map((), {"tools": {"messages": [failed]}})
     assert event.type == "tool_result"
+
+
+def test_each_model_answer_reports_its_tokens(mapper: RunEventMapper) -> None:
+    used = {"input_tokens": 900, "output_tokens": 40, "total_tokens": 940}
+    closing = AIMessage(content="final", name="fact-finder", usage_metadata=used)
+    [event] = mapper.map(SUB_NAMESPACE, {"model": {"messages": [closing]}})
+    assert (event.type, event.agent) == ("usage", "fact-finder")
+    assert event.usage and (event.usage.input, event.usage.output) == (900, 40)

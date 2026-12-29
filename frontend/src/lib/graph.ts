@@ -4,6 +4,7 @@ import { MAIN_ID, subId, toolId } from "./spec";
 import { mainPurpose, type Purpose } from "./toolProfiles";
 import { toolLabel } from "./tools";
 import type { AgentSpec, Layout, Position, RunEvent, ToolInfo } from "./types";
+import { tokenLabel } from "./usage";
 
 export type NodeKind = "main" | "subagent" | "tool";
 
@@ -22,6 +23,7 @@ interface NodeText {
 export interface FlowNodeData extends NodeText, Record<string, unknown> {
   kind: NodeKind;
   active: boolean;
+  tokens?: string;
 }
 
 export type FlowNode = Node<FlowNodeData, NodeKind>;
@@ -39,6 +41,8 @@ interface GraphInput {
   measured: Record<string, Measured>;
   selectedId: string | null;
   active: Set<string>;
+  /** Tokens spent in the latest run, by node ID. */
+  tokens: Record<string, number>;
 }
 
 const SUB_GAP = 265;
@@ -134,7 +138,7 @@ function modelNote(ref: string | null): string[] {
   return ref ? [`Thinks with ${ref.slice(ref.indexOf("/") + 1)}`] : [];
 }
 
-export function buildGraph({ agentId, spec, layout, catalog, measured, selectedId, active }: GraphInput) {
+export function buildGraph({ agentId, spec, layout, catalog, measured, selectedId, active, tokens }: GraphInput) {
   const tools = toolNames(spec, layout);
   const ids = [MAIN_ID, ...spec.subagents.map((s) => subId(s.name)), ...tools.map(toolId)];
   const positions = placeNodes(ids, layout, defaultPositions(spec, tools));
@@ -145,7 +149,7 @@ export function buildGraph({ agentId, spec, layout, catalog, measured, selectedI
     id,
     type,
     position: position(id),
-    data: { ...data, kind: type, active: active.has(id) },
+    data: { ...data, kind: type, active: active.has(id), tokens: id in tokens ? tokenLabel(tokens[id]) : undefined },
     selected: id === selectedId,
     deletable: type !== "main",
     measured: measured[id],

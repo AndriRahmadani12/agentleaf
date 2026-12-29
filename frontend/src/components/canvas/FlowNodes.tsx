@@ -22,9 +22,9 @@ function NodeHead({ data }: { data: FlowNodeData }) {
   );
 }
 
-function NodeNotes({ notes }: { notes?: string[] }) {
-  return notes?.map((note) => (
-    <div key={note} className="node-detail">
+function NodeNotes({ data }: { data: FlowNodeData }) {
+  return [...(data.notes ?? []), ...(data.tokens ? [data.tokens] : [])].map((note) => (
+    <div key={note} className="node-detail num">
       {note}
     </div>
   ));
@@ -43,7 +43,7 @@ export function MainNode({ data }: NodeProps<FlowNode>) {
           <NodeHead data={data} />
         </div>
         <div className="node-detail">{data.detail}</div>
-        <NodeNotes notes={data.notes} />
+        <NodeNotes data={data} />
       </div>
       <Handle className="joint" type="source" position={Position.Bottom} id="delegate" isConnectable={false} />
       <Handle className="joint" type="target" position={Position.Bottom} id="tools-below" isConnectable={false} />
@@ -68,7 +68,7 @@ export function SubagentNode({ id, data }: NodeProps<FlowNode>) {
       <div className={nodeClass(data, `stem-${stem}`)}>
         <NodeHead data={data} />
         <div className="node-detail">{data.detail}</div>
-        <NodeNotes notes={data.notes} />
+        <NodeNotes data={data} />
       </div>
       <Handle type="target" position={Position.Bottom} id="tools" />
     </>
@@ -86,7 +86,7 @@ export function ToolNode({ data }: NodeProps<FlowNode>) {
         </span>
         <div>
           <NodeHead data={data} />
-          <NodeNotes notes={data.notes} />
+          <NodeNotes data={data} />
         </div>
       </div>
       <Handle type="source" position={Position.Bottom} id="down" />
