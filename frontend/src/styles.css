@@ -136,6 +136,15 @@ mark {
   padding: 0 2px;
 }
 
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* controls */
 
 .button {
@@ -316,19 +325,12 @@ mark {
 }
 
 .home {
-  padding-block: 56px 80px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(340px, 440px);
-  gap: 64px;
-  align-items: start;
+  gap: 32px;
+  padding-block: 48px 80px;
 }
 
-.home-make {
-  max-width: 72ch;
-}
-
-.home-make h1 {
-  max-width: 22ch;
+.home h1 {
   text-wrap: balance;
 }
 
@@ -336,18 +338,22 @@ mark {
   font-family: var(--serif);
   font-size: var(--t21);
   color: var(--graphite);
-  margin-top: 16px;
-  max-width: 52ch;
+  margin-top: 8px;
 }
 
 .compose {
   display: grid;
-  gap: 14px;
-  margin-top: 32px;
-  padding: 20px;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 380px);
   background: var(--sheet);
   border: 1px solid var(--rule);
   border-radius: var(--radius);
+}
+
+.compose-main {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  padding: 24px;
 }
 
 .compose-actions {
@@ -359,17 +365,24 @@ mark {
 
 .examples {
   display: grid;
-  gap: 6px;
-  padding-top: 14px;
-  border-top: 1px solid var(--rule);
+  align-content: start;
+  gap: 8px;
+  padding: 24px;
+  border-left: 1px solid var(--rule);
 }
 
 .examples ul {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: grid;
-  gap: 2px;
+}
+
+.examples li:first-child .example {
+  padding-top: 0;
+}
+
+.examples li + li {
+  border-top: 1px solid var(--rule);
 }
 
 .example {
@@ -379,7 +392,7 @@ mark {
   color: var(--ink);
   background: none;
   border: none;
-  padding: 4px 0;
+  padding: 10px 0;
   text-align: left;
   cursor: pointer;
   line-height: 1.4;
@@ -392,7 +405,7 @@ mark {
 
 .steps {
   list-style: none;
-  margin: 40px 0 0;
+  margin: 0;
   padding: 0;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -419,61 +432,104 @@ mark {
   margin-top: 4px;
 }
 
-.shelf {
-  background: var(--sheet);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius);
-  position: sticky;
-  top: 24px;
+.agents {
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
 }
 
-.shelf-head {
+.agents-head {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
-  padding: 18px 20px 14px;
-  border-bottom: 1px solid var(--rule);
+  gap: 10px;
 }
 
-.shelf-note {
-  display: block;
-  padding: 18px 20px;
-}
-
-.shelf ul {
+.agent-cards {
   list-style: none;
   margin: 0;
   padding: 0;
-  max-height: calc(100dvh - 200px);
-  overflow-y: auto;
-}
-
-.agent-row + .agent-row {
-  border-top: 1px solid var(--rule);
-}
-
-.agent-row a {
   display: grid;
-  gap: 6px;
-  padding: 16px 20px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: 24px;
+}
+
+.agent-card {
+  position: relative;
+  display: grid;
+  grid-template: 1fr auto / auto minmax(0, 1fr);
+  gap: 16px;
+  padding: 18px;
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+}
+
+.agent-card:hover {
+  border-color: var(--ink);
+}
+
+.agent-card h3 {
+  overflow-wrap: anywhere;
+}
+
+.agent-card h3 a {
   text-decoration: none;
 }
 
-.agent-row a:hover {
-  background: var(--paper);
+/* the whole card opens the agent */
+.agent-card h3 a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius);
 }
 
-.agent-row a:hover h3 {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.agent-card h3 a:focus-visible {
+  box-shadow: none;
 }
 
-.agent-row p {
+.agent-card h3 a:focus-visible::after {
+  box-shadow: var(--focus);
+}
+
+.agent-card-text p {
   color: var(--graphite);
+  margin-top: 4px;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+.agent-card-foot {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--rule);
+  font-size: var(--t13);
+  color: var(--graphite);
+}
+
+.agent-card-foot ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* above the card link, so hovering an icon shows its name */
+.agent-card-foot li {
+  position: relative;
+  display: grid;
+}
+
+.agent-card-foot time {
+  margin-left: auto;
 }
 
 .agent-meta {
@@ -484,18 +540,14 @@ mark {
   color: var(--graphite);
 }
 
-@media (max-width: 1000px) {
-  .home {
+@media (max-width: 860px) {
+  .compose {
     grid-template-columns: 1fr;
-    gap: 48px;
   }
 
-  .shelf {
-    position: static;
-  }
-
-  .shelf ul {
-    max-height: none;
+  .examples {
+    border-left: none;
+    border-top: 1px solid var(--rule);
   }
 }
 
@@ -1322,21 +1374,36 @@ a.button {
   place-items: center;
   width: 48px;
   height: 48px;
+  background: var(--tile);
   border-radius: var(--radius);
 }
 
+.tool-icon.agent-leaf {
+  width: 60px;
+  height: 60px;
+}
+
+.agent-leaf svg {
+  rotate: 24deg;
+}
+
+.tool-icon.plain {
+  --tile: var(--paper);
+  color: var(--graphite);
+}
+
 .tool-icon.find {
-  background: var(--tint-find);
+  --tile: var(--tint-find);
   color: var(--on-tint-find);
 }
 
 .tool-icon.calculate {
-  background: var(--tint-calculate);
+  --tile: var(--tint-calculate);
   color: var(--on-tint-calculate);
 }
 
 .tool-icon.write {
-  background: var(--tint-write);
+  --tile: var(--tint-write);
   color: var(--on-tint-write);
 }
 

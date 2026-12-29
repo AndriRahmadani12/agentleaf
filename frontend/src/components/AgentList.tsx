@@ -1,14 +1,25 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { AgentCard } from "@/components/AgentCard";
 import { api } from "@/lib/api";
 import type { AgentSummary } from "@/lib/types";
 
-const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
-
-const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const STEPS = [
+  {
+    title: "Describe",
+    text: "Say what the agent should do. A main agent, its subagents and their tools are drafted for you.",
+  },
+  {
+    title: "Shape",
+    text: "Drag tools onto agents, rewrite instructions, or ask for a change in plain words.",
+  },
+  {
+    title: "Run",
+    text: "Every plan, delegation and tool call lands in the run notebook as it happens.",
+  },
+];
 
 export function AgentList() {
   const [agents, setAgents] = useState<AgentSummary[] | null>(null);
@@ -18,36 +29,41 @@ export function AgentList() {
     api.listAgents().then(setAgents, (err: Error) => setError(err.message));
   }, []);
 
+  if (agents?.length === 0) return <FirstSteps />;
   return (
-    <section className="shelf" aria-labelledby="shelf-title">
-      <div className="shelf-head">
-        <h2 id="shelf-title">Your agents</h2>
-        {agents && agents.length > 0 && <span className="num hint">{agents.length}</span>}
+    <section className="agents" aria-labelledby="agents-title">
+      <div className="agents-head">
+        <h2 id="agents-title">Your agents</h2>
+        {agents && <span className="num hint">{agents.length}</span>}
       </div>
-      {error && <p className="error shelf-note">{error}</p>}
-      {!error && !agents && <span className="status busy shelf-note">Loading agents</span>}
-      {agents?.length === 0 && (
-        <p className="shelf-note hint">Agents you draft show up here, ready to open, edit and run.</p>
-      )}
-      {agents && agents.length > 0 && (
-        <ul>
+      {error && <p className="error">{error}</p>}
+      {!error && !agents && <span className="status busy">Loading agents</span>}
+      {agents && (
+        <ul className="agent-cards">
           {agents.map((agent) => (
-            <li key={agent.id} className="agent-row">
-              <Link href={`/agents/${agent.id}`}>
-                <h3>{agent.name}</h3>
-                {agent.description && <p>{agent.description}</p>}
-                <span className="agent-meta">
-                  <span>{count(agent.subagent_count, "subagent")}</span>
-                  <span>{count(agent.tool_count, "tool")}</span>
-                  <time className="num" dateTime={agent.updated_at}>
-                    Edited {dateFormat.format(new Date(agent.updated_at))}
-                  </time>
-                </span>
-              </Link>
-            </li>
+            <AgentCard key={agent.id} agent={agent} />
           ))}
         </ul>
       )}
+    </section>
+  );
+}
+
+function FirstSteps() {
+  return (
+    <section className="agents" aria-labelledby="steps-title">
+      <h2 id="steps-title">How your first agent comes together</h2>
+      <ol className="steps">
+        {STEPS.map((step, i) => (
+          <li key={step.title}>
+            <span className="step-number num">{i + 1}</span>
+            <div>
+              <h3>{step.title}</h3>
+              <p>{step.text}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }
