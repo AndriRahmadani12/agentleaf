@@ -33,7 +33,7 @@ Needs Postgres and the values in `backend/.env` (see `backend/.env.example`). Fr
 ./run.sh test     # pytest, mypy, tsc and lint
 ```
 
-Ports default to 8000 and 3000, override with `BE_PORT=8001 FE_PORT=3001 ./run.sh`.
+Ports default to 8543 (API) and 3753 (app), override with `BE_PORT=8001 FE_PORT=3001 ./run.sh`. The API accepts requests from any localhost port, so changing them needs no other edit.
 
 Or by hand, backend:
 
@@ -53,7 +53,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. Set `NEXT_PUBLIC_API_URL` if the API is not on `http://localhost:8000`.
+With the manual commands the app is on http://localhost:3000; set `NEXT_PUBLIC_API_URL` if the API is not on `http://localhost:8000`.
 
 ## API
 

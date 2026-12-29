@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # usage: ./run.sh [dev|setup|be|fe|test]   (default: dev)
-# env:   BE_PORT=8000 FE_PORT=3000
+# env:   BE_PORT=8543 FE_PORT=3753
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BE_DIR="$ROOT/backend"
 FE_DIR="$ROOT/frontend"
-BE_PORT="${BE_PORT:-8000}"
-FE_PORT="${FE_PORT:-3000}"
+BE_PORT="${BE_PORT:-8543}"
+FE_PORT="${FE_PORT:-3753}"
 
 if [[ -x "$BE_DIR/.venv/Scripts/python.exe" ]]; then
   PY="$BE_DIR/.venv/Scripts/python.exe"
@@ -52,7 +52,7 @@ setup_fe() {
 
 run_be() {
   port_busy "$BE_PORT" && fail "port $BE_PORT is already in use, stop that process or set BE_PORT"
-  cd "$BE_DIR" && exec "$PY" -m uvicorn app.main:app --port "$BE_PORT" --reload
+  cd "$BE_DIR" && exec "$PY" -m uvicorn app.main:app --port "$BE_PORT" --reload --timeout-graceful-shutdown 5
 }
 
 run_fe() {
