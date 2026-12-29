@@ -7,8 +7,8 @@ import { MCP_SUGGESTIONS } from "@/lib/mcpSuggestions";
 import { profileOf, type Purpose } from "@/lib/toolProfiles";
 
 import { ConnectServer } from "./ConnectServer";
+import { Folder } from "./Folder";
 import { ServerDrawer } from "./ServerDrawer";
-import { ServerFolder } from "./ServerFolder";
 import { SuggestionFolder } from "./SuggestionFolder";
 import { ToolCard } from "./ToolCard";
 
@@ -87,7 +87,15 @@ export function CatalogView() {
           <h2 id="mcp-title">MCP servers</h2>
           <ul className="folders">
             {shownServers.map((server) => (
-              <ServerFolder key={server.id} server={server} onOpen={() => setOpenId(server.id)} />
+              <Folder
+                key={server.id}
+                name={server.name}
+                slips={server.tools.map((t) => t.name)}
+                slipsLabel="Tools"
+                emptyText="No tools yet"
+                url={server.url}
+                onOpen={() => setOpenId(server.id)}
+              />
             ))}
             {suggestions.map((s) => (
               <SuggestionFolder key={s.url} suggestion={s} onAdd={add} />
