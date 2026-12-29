@@ -64,6 +64,9 @@ With the manual commands the app is on http://localhost:3000; set `NEXT_PUBLIC_A
 | GET, PUT, DELETE | `/api/v1/agents/{id}` | read, save spec and layout, delete |
 | POST | `/api/v1/agents/{id}/revisions` | change the spec by prompt |
 | POST | `/api/v1/agents/{id}/runs` | run, streams `text/event-stream` |
+| GET | `/api/v1/agents/{id}/documents` | documents the agent saved |
+| GET | `/api/v1/documents/{id}` | read a document |
+| GET | `/api/v1/documents/{id}/download` | download it as Markdown |
 
 ## Checks
 
@@ -78,3 +81,5 @@ cd frontend && npx tsc --noEmit && npm run lint
 - deepagents 0.7 no longer adds a todo list by default; `planning: true` adds `TodoListMiddleware`.
 - Conversation threads live in an in-memory checkpointer, so they reset when the API restarts.
 - New tools go in `tools.py` and `BUILTIN_TOOLS`; the architect and the canvas pick them up from the catalog.
+- `write_document` (`app/services/builder/document_tool.py`) saves Markdown deliverables to Postgres, per agent and conversation; the same title in the same conversation replaces the earlier version. Files from deepagents' own `write_file` stay private to the run, so when a subagent owns `write_document` the main agent does not get `write_file` at all (`HideToolsMiddleware`), otherwise it tends to save a second copy into `/tmp` and point the user at it.
+- `run.sh` starts uvicorn with `--timeout-graceful-shutdown 5`: on Windows a reload otherwise hangs while a run is streaming, and the old code keeps serving.
