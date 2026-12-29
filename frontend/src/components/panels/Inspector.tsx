@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { MAIN_ID, agentKeyOf, toolsOf } from "@/lib/spec";
+import { toolLabel } from "@/lib/tools";
 import type { AgentSpec, SubAgentSpec, ToolInfo } from "@/lib/types";
 
 import { ToolChecklist } from "./ToolChecklist";
@@ -157,7 +158,8 @@ function ToolInspector({ spec, catalog, tool, onToggleTool, onRemoveNode }: Insp
   return (
     <>
       <div className="panel-title">
-        <h2>{tool}</h2>
+        <h2>{toolLabel(tool)}</h2>
+        {info?.server && <p>From {info.server}</p>}
         <p>{info?.description ?? "This tool is not in the catalog anymore. Remove it before saving."}</p>
       </div>
       <fieldset className="field fieldset">

@@ -1,6 +1,7 @@
 import type { Edge, Node } from "@xyflow/react";
 
 import { MAIN_ID, subId, toolId } from "./spec";
+import { toolLabel } from "./tools";
 import type { AgentSpec, Layout, Position, RunEvent, ToolInfo } from "./types";
 
 export type NodeKind = "main" | "subagent" | "tool";
@@ -114,12 +115,14 @@ export function buildGraph({ spec, layout, catalog, measured, selectedId, active
     ...spec.subagents.map((s) =>
       node(subId(s.name), "subagent", { title: s.name, detail: firstLine(s.description, "Say when to delegate here") }),
     ),
-    ...tools.map((t) =>
-      node(toolId(t), "tool", {
-        title: t,
-        detail: catalog.find((c) => c.name === t)?.description ?? "Not in the tool catalog",
-      }),
-    ),
+    ...tools.map((t) => {
+      const info = catalog.find((c) => c.name === t);
+      return node(toolId(t), "tool", {
+        title: toolLabel(t),
+        detail: info?.description ?? "Not in the tool catalog",
+        meta: info?.server ? `From ${info.server}` : undefined,
+      });
+    }),
   ];
 
   const delegation: Edge[] = spec.subagents.map((s) => ({
