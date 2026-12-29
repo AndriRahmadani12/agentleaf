@@ -23,6 +23,7 @@ interface RunNotebookProps {
   description: string;
   turns: Turn[];
   running: boolean;
+  opening: boolean;
   unsaved: boolean;
   error: string | null;
   onRun: (message: string) => void;
@@ -32,7 +33,8 @@ interface RunNotebookProps {
 }
 
 export function RunNotebook(props: RunNotebookProps) {
-  const { mainName, description, turns, running, unsaved, error, onRun, onStop, onReset, onOpenDocument } = props;
+  const { mainName, description, turns, running, opening, unsaved, error, onRun, onStop, onReset, onOpenDocument } =
+    props;
   const [message, setMessage] = useState("");
   const log = useRef<HTMLDivElement>(null);
   const eventCount = turns.reduce((n, t) => n + t.events.length, 0);
@@ -50,7 +52,8 @@ export function RunNotebook(props: RunNotebookProps) {
   return (
     <main className="run">
       <div className="run-log" ref={log}>
-        {turns.length === 0 && (
+        {opening && <span className="status busy">Opening the conversation</span>}
+        {!opening && turns.length === 0 && (
           <div className="run-intro">
             <h2>{mainName}</h2>
             <p>{description}</p>
@@ -82,7 +85,7 @@ export function RunNotebook(props: RunNotebookProps) {
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && message.trim() && !running) submit(e);
+            if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && message.trim() && !running && !opening) submit(e);
           }}
           placeholder="Ask the agent something"
         />
@@ -92,7 +95,7 @@ export function RunNotebook(props: RunNotebookProps) {
               Stop
             </button>
           ) : (
-            <button className="button" type="submit" disabled={!message.trim()}>
+            <button className="button" type="submit" disabled={!message.trim() || opening}>
               Run
             </button>
           )}

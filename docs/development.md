@@ -63,6 +63,8 @@ Inside Docker, `localhost` is the container. To reach Ollama on the host use `ht
 | GET, PUT, DELETE | `/api/v1/agents/{id}` | read, save spec and layout, delete |
 | POST | `/api/v1/agents/{id}/revisions` | change the spec by prompt |
 | POST | `/api/v1/agents/{id}/runs` | run, streams `text/event-stream` |
+| GET | `/api/v1/agents/{id}/conversations` | saved conversations |
+| GET, DELETE | `/api/v1/conversations/{id}` | read with its run events, delete |
 | GET | `/api/v1/agents/{id}/documents` | documents the agent saved |
 | GET | `/api/v1/documents/{id}` | read a document |
 | GET | `/api/v1/documents/{id}/download` | download it as Markdown or Excel |
@@ -82,7 +84,7 @@ cd frontend && npx tsc --noEmit && npm run lint
 - deepagents 0.7 no longer adds a todo list by default; `planning: true` adds `TodoListMiddleware`.
 - `LoopGuardMiddleware` counts model turns since the last question that repeat a tool call, and only for tools from the spec and delegation. The file tools of deepagents and the todo list are left out, since reading the same notes twice is normal. `RECURSION_LIMIT` in `runtime.py` catches everything else.
 - Token counts come from what the provider reports with each model answer. A provider that reports nothing shows no count, and summaries deepagents makes of long conversations are not included.
-- Conversation threads live in an in-memory checkpointer, so they reset when the API restarts.
+- Conversations are saved in `conversations` and `conversation_turns`, one row per question with its run events as JSON. The agent's full memory lives in an in-memory checkpointer; after an API restart `RunService` hands it the earlier questions and answers instead, so tool output from before is gone for the agent.
 - MCP servers are added on the Catalog page by URL (streamable HTTP). Their tool definitions are cached in Postgres and named `server__tool`; each call opens its own connection. Local `stdio` servers are not supported, since they would let anyone who reaches the API run commands on the host.
 - MCP access tokens and model API keys are stored unencrypted in Postgres. The API never returns them.
 - `web_search` uses the `ddgs` package, which needs no API key but reads public search pages, so it can be rate limited.

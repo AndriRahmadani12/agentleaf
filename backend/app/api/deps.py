@@ -11,6 +11,7 @@ from app.infrastructures.database import get_session, session_factory
 from app.infrastructures.llm import ModelGateway, get_env_model
 from app.infrastructures.mcp_client import McpClient
 from app.repositories.agent import AgentRepository
+from app.repositories.conversation import ConversationRepository
 from app.repositories.document import DocumentRepository
 from app.repositories.mcp_server import McpServerRepository
 from app.repositories.model_provider import ModelProviderRepository
@@ -24,6 +25,7 @@ from app.services.builder import (
     ToolRegistry,
 )
 from app.services.builder.tools import BUILTIN_TOOLS
+from app.services.conversation import ConversationService
 from app.services.document import DocumentService
 from app.services.mcp_server import McpServerService
 from app.services.model_provider import ModelProviderService
@@ -103,13 +105,21 @@ def get_agent_service(
     return AgentService(session, AgentRepository(session), architect, registry, models)
 
 
+def get_conversation_service(session: SessionDep) -> ConversationService:
+    return ConversationService(session, ConversationRepository(session), get_checkpointer())
+
+
+ConversationServiceDep = Annotated[ConversationService, Depends(get_conversation_service)]
+
+
 def get_run_service(
     session: SessionDep,
     runtime: Annotated[AgentRuntime, Depends(get_runtime)],
     registry: RegistryDep,
     models: ModelRegistryDep,
+    conversations: ConversationServiceDep,
 ) -> RunService:
-    return RunService(AgentRepository(session), runtime, registry, models)
+    return RunService(AgentRepository(session), runtime, registry, models, conversations)
 
 
 def get_document_service(session: SessionDep) -> DocumentService:

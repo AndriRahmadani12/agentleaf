@@ -5,13 +5,12 @@ import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
 import { api } from "@/lib/api";
+import { dateFormat } from "@/lib/format";
 import type { DocumentRead, DocumentSummary } from "@/lib/types";
 
 import { SpreadsheetView } from "./SpreadsheetView";
 
 const KIND_LABEL = { markdown: "Document", spreadsheet: "Spreadsheet" };
-
-const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
 function withoutRepeatedTitle(content: string, title: string): string {
   const [first, ...rest] = content.trimStart().split("\n");

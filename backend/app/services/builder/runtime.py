@@ -1,11 +1,11 @@
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator, AsyncIterator, Sequence
 from typing import Any
 from uuid import UUID, uuid4
 
 from deepagents import SubAgent, create_deep_agent
 from deepagents.middleware.subagents import GENERAL_PURPOSE_SUBAGENT
 from langchain.agents.middleware import TodoListMiddleware
-from langchain_core.messages import HumanMessage
+from langchain_core.messages import BaseMessage, HumanMessage
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph.state import CompiledStateGraph
@@ -104,8 +104,14 @@ class AgentRuntime:
         return spec.instructions + SCRATCH_NOTE + DOCUMENT_NOTE.format(who=who)
 
     async def stream(
-        self, spec: AgentSpec, message: str, thread_id: str | None = None, agent_id: UUID | None = None
-    ) -> AsyncIterator[RunEvent]:
+        self,
+        spec: AgentSpec,
+        message: str,
+        thread_id: str | None = None,
+        agent_id: UUID | None = None,
+        history: Sequence[BaseMessage] = (),
+    ) -> AsyncGenerator[RunEvent, None]:
+        """`history` is only used when the checkpointer no longer knows the thread, e.g. after a restart."""
         graph = self.build(spec)
         mapper = RunEventMapper()
         config: Any = {
@@ -114,8 +120,10 @@ class AgentRuntime:
             "recursion_limit": RECURSION_LIMIT,
         }
         try:
+            remembered = (await graph.aget_state(config)).values
+            messages = [*(() if remembered else history), HumanMessage(message)]
             stream: AsyncIterator[Any] = graph.astream(
-                {"messages": [HumanMessage(message)]}, config, stream_mode=["updates"], subgraphs=True
+                {"messages": messages}, config, stream_mode=["updates"], subgraphs=True
             )
             async for namespace, _, chunk in stream:
                 for event in mapper.map(namespace, chunk or {}):
