@@ -21,7 +21,19 @@ prompt --> AgentArchitect (LLM, structured output) --> AgentSpec --> Postgres
   - `app/services/builder/tools.py` built in tool catalog
 - `frontend/` Next.js 15, React Flow 12
 
-## Run locally
+## Run with Docker
+
+Copy `backend/.env.example` to `backend/.env`, fill in the `AZURE_OPENAI_*` values, then:
+
+```
+docker compose up --build
+```
+
+This starts Postgres, applies the migrations and serves the app on http://localhost:3753. The `POSTGRES_*` values in `backend/.env` are ignored here, the stack uses its own database. Stop it with ctrl+c; `docker compose down` removes the containers and keeps the data.
+
+The API has no authentication, so the ports are only reachable from this machine. Do not expose them as they are.
+
+## Run without Docker
 
 Needs Postgres and the values in `backend/.env` (see `backend/.env.example`). From Git Bash or any bash:
 
