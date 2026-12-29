@@ -21,9 +21,9 @@
 
 agentleaf is an open source, self-hosted builder for teams of AI agents. Write what you need in plain language and it drafts a main agent, its subagents and their tools as a tree on a canvas. Change it by hand or by asking, then watch every step while it runs.
 
-![A run of the Tech Stack Advisor agent: three subagents research at the same time, one scores the options, one writes the report](docs/images/demo.gif)
+[![A prompt is typed, a tree of agents grows from it, and two more subagents sprout when asked](docs/images/promo.gif)](docs/images/promo.mp4)
 
-<p align="center"><sub>A real run, sped up from about two minutes. Five subagents compare pgvector, Qdrant and Chroma, then save a spreadsheet and a report.</sub></p>
+<p align="center"><sub><a href="docs/images/promo.mp4">Watch the full video</a>, 38 seconds with sound. The agent, its run and its results are real.</sub></p>
 
 ## Quick start
 
@@ -57,6 +57,10 @@ The main agent is the trunk, subagents are leaves, and tools hang from the branc
 ### Watch it think
 
 Edit and Run are separate modes. While an agent works, its branches light up and a notebook records each plan, handover, tool call and result with the time it happened.
+
+![A run of the Tech Stack Advisor agent: three subagents research at the same time, one scores the options, one writes the report](docs/images/demo.gif)
+
+<p align="center"><sub>A real run, sped up from about two minutes. Five subagents compare pgvector, Qdrant and Chroma, then save a spreadsheet and a report.</sub></p>
 
 ### Keep what it makes
 
