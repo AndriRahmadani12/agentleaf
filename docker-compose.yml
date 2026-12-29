@@ -23,6 +23,9 @@ services:
       <<: *postgres
       POSTGRES_HOST: db
       POSTGRES_PORT: 5432
+    # Linux does not define this name on its own, Ollama on the host is reached through it
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     # the API has no authentication, so both ports stay on this machine
     ports:
       - "127.0.0.1:${BE_PORT:-8543}:8000"

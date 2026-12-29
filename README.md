@@ -18,12 +18,13 @@ prompt --> AgentArchitect (LLM, structured output) --> AgentSpec --> Postgres
   - `app/services/builder/architect.py` prompt to `AgentSpec`, and revisions
   - `app/services/builder/runtime.py` `AgentSpec` to a deep agent, streams events
   - `app/services/builder/events.py` LangGraph `updates` chunks to canvas events
+  - `app/services/builder/model_registry.py` model refs in a spec to chat models
   - `app/services/builder/tools.py` built in tool catalog
 - `frontend/` Next.js 15, React Flow 12
 
 ## Run with Docker
 
-Copy `backend/.env.example` to `backend/.env`, fill in the `AZURE_OPENAI_*` values, then:
+Copy `backend/.env.example` to `backend/.env`, then:
 
 ```
 docker compose up --build
@@ -32,6 +33,14 @@ docker compose up --build
 This starts Postgres, applies the migrations and serves the app on http://localhost:3753. The `POSTGRES_*` values in `backend/.env` are ignored here, the stack uses its own database. Stop it with ctrl+c; `docker compose down` removes the containers and keeps the data.
 
 The API has no authentication, so the ports are only reachable from this machine. Do not expose them as they are.
+
+## Models
+
+Connect OpenAI, Anthropic, Gemini, OpenRouter, Groq, DeepSeek, Mistral, Ollama or any other service that speaks the OpenAI protocol on the Models page, then pick the models to use. One of them is the default; an agent or subagent can have its own in the Edit tab. A model is tried with a tool call before it is added, since agents cannot work without tools.
+
+The `AZURE_OPENAI_*` values in `backend/.env` are optional. When filled in, that model is the default until another one is picked.
+
+Inside Docker, `localhost` is the container. To reach Ollama on the host use `http://host.docker.internal:11434/v1`.
 
 ## Run without Docker
 
@@ -75,6 +84,13 @@ With the manual commands the app is on http://localhost:3000; set `NEXT_PUBLIC_A
 | GET, POST | `/api/v1/mcp-servers` | list, connect an MCP server |
 | POST | `/api/v1/mcp-servers/{id}/refresh` | read its tools again |
 | DELETE | `/api/v1/mcp-servers/{id}` | remove it |
+| GET | `/api/v1/models` | models ready to use, and the default |
+| PUT | `/api/v1/models/default` | pick the default model |
+| GET, POST | `/api/v1/model-providers` | list, connect a provider |
+| DELETE | `/api/v1/model-providers/{id}` | disconnect it |
+| GET | `/api/v1/model-providers/{id}/offered-models` | everything the provider has |
+| POST | `/api/v1/model-providers/{id}/models` | try a model and add it |
+| DELETE | `/api/v1/model-providers/{id}/models/{model}` | remove it |
 | GET, POST | `/api/v1/agents` | list, draft from a prompt |
 | GET, PUT, DELETE | `/api/v1/agents/{id}` | read, save spec and layout, delete |
 | POST | `/api/v1/agents/{id}/revisions` | change the spec by prompt |
@@ -92,11 +108,11 @@ cd frontend && npx tsc --noEmit && npm run lint
 
 ## Notes
 
-- The LLM endpoint is Azure Foundry `/openai/v1`, which speaks the plain OpenAI protocol, so it is used through `ChatOpenAI(base_url=...)`, not `AzureChatOpenAI`.
+- The model in `backend/.env` is reached over Azure Foundry `/openai/v1`, which speaks the plain OpenAI protocol, so it is used through `ChatOpenAI(base_url=...)`, not `AzureChatOpenAI`.
 - deepagents 0.7 no longer adds a todo list by default; `planning: true` adds `TodoListMiddleware`.
 - Conversation threads live in an in-memory checkpointer, so they reset when the API restarts.
 - MCP servers are added on the Catalog page by URL (streamable HTTP). Their tool definitions are cached in Postgres and named `server__tool`; each call opens its own connection. Local `stdio` servers are not supported, since they would let anyone who reaches the API run commands on the host.
-- MCP access tokens are stored unencrypted in Postgres. The API never returns them.
+- MCP access tokens and model API keys are stored unencrypted in Postgres. The API never returns them.
 - `web_search` uses the `ddgs` package, which needs no API key but reads public search pages, so it can be rate limited.
 - `write_spreadsheet` stores its sheets as JSON in `documents`; the `.xlsx` is built on download and every text cell stays text, never a formula.
 - New tools go in `tools.py` and `BUILTIN_TOOLS`; the architect and the canvas pick them up from the catalog.
