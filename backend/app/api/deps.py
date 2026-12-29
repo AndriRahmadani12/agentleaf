@@ -19,7 +19,7 @@ SessionDep = Annotated[AsyncSession, Depends(get_session)]
 
 @lru_cache
 def get_registry() -> ToolRegistry:
-    return ToolRegistry([*BUILTIN_TOOLS, DocumentToolFactory(session_factory).build()])
+    return ToolRegistry([*BUILTIN_TOOLS, *DocumentToolFactory(session_factory).build_all()])
 
 
 def get_architect(registry: Annotated[ToolRegistry, Depends(get_registry)]) -> AgentArchitect:

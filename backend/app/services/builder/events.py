@@ -3,7 +3,7 @@ from typing import Any
 from langchain_core.messages import AIMessage, BaseMessage, ToolMessage
 
 from app.schemas.run import DocumentRef, RunEvent, TodoItem
-from app.services.builder.document_tool import DOCUMENT_TOOL
+from app.services.builder.document_tool import DOCUMENT_TOOLS
 
 DELEGATE_TOOL = "task"
 TODO_TOOL = "write_todos"
@@ -78,10 +78,10 @@ class RunEventMapper:
             return [
                 RunEvent(type="report", agent=self._agent(namespace), subagent=subagent, content=message.text)
             ]
-        if message.name == DOCUMENT_TOOL and isinstance(message.artifact, dict):
+        if message.name in DOCUMENT_TOOLS and isinstance(message.artifact, dict):
             document = DocumentRef.model_validate(message.artifact)
             return [
-                RunEvent(type="document", agent=self._agent(namespace), tool=DOCUMENT_TOOL, document=document)
+                RunEvent(type="document", agent=self._agent(namespace), tool=message.name, document=document)
             ]
         content = message.text[:MAX_RESULT_CHARS]
         return [
