@@ -1437,6 +1437,43 @@ a.button {
   overflow: hidden;
 }
 
+/* models */
+
+.default-model {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 360px);
+  align-items: center;
+  gap: 16px 32px;
+  padding-block: 20px;
+  border-block: 1px solid var(--rule);
+}
+
+.model-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.model-rows li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.model-rows .error {
+  flex-basis: 100%;
+}
+
+.model-rows li > span:first-child {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 /* dialogs */
 
 .modal {
@@ -1495,6 +1532,10 @@ a.button {
 }
 
 @media (max-width: 640px) {
+  .default-model {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .catalog {
     padding-block-start: 32px;
   }

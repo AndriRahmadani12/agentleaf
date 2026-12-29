@@ -3,6 +3,8 @@ export interface SubAgentSpec {
   description: string;
   instructions: string;
   tools: string[];
+  /** Model ref, null to think with the same model as the main agent. */
+  model: string | null;
 }
 
 export interface AgentSpec {
@@ -12,6 +14,8 @@ export interface AgentSpec {
   tools: string[];
   subagents: SubAgentSpec[];
   planning: boolean;
+  /** Model ref, null for the default model. */
+  model: string | null;
 }
 
 export interface Position {
@@ -58,6 +62,38 @@ export interface McpServer {
   has_token: boolean;
   tools: { name: string; description: string }[];
   updated_at: string;
+}
+
+export interface ModelProviderDraft {
+  name: string;
+  /** The protocol it speaks. */
+  kind: "openai" | "anthropic" | "google";
+  base_url?: string;
+  api_key?: string;
+}
+
+export interface ModelProvider {
+  id: string;
+  name: string;
+  kind: ModelProviderDraft["kind"];
+  base_url: string | null;
+  has_key: boolean;
+  models: string[];
+  updated_at: string;
+}
+
+export interface ModelInfo {
+  /** Provider name, a slash, then the model ID. */
+  ref: string;
+  provider: string;
+  model: string;
+}
+
+export interface ModelCatalog {
+  default_ref: string | null;
+  /** Model from the server settings, the default while default_ref is null. */
+  env_model: string | null;
+  models: ModelInfo[];
 }
 
 export type RunEventType =

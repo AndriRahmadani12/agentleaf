@@ -7,6 +7,9 @@ import type {
   Layout,
   McpServer,
   McpServerDraft,
+  ModelCatalog,
+  ModelProvider,
+  ModelProviderDraft,
   RunEvent,
   ToolInfo,
 } from "./types";
@@ -72,6 +75,41 @@ class ApiClient {
 
   deleteMcpServer(id: string) {
     return this.request<void>(`/mcp-servers/${id}`, { method: "DELETE" });
+  }
+
+  listModels() {
+    return this.request<ModelCatalog>("/models");
+  }
+
+  setDefaultModel(ref: string | null) {
+    return this.request<void>("/models/default", { method: "PUT", body: { ref } });
+  }
+
+  listModelProviders() {
+    return this.request<ModelProvider[]>("/model-providers");
+  }
+
+  createModelProvider(draft: ModelProviderDraft) {
+    return this.request<ModelProvider>("/model-providers", { method: "POST", body: draft });
+  }
+
+  deleteModelProvider(id: string) {
+    return this.request<void>(`/model-providers/${id}`, { method: "DELETE" });
+  }
+
+  /** Every model the provider has, not only the ones picked. */
+  listOfferedModels(id: string) {
+    return this.request<string[]>(`/model-providers/${id}/offered-models`);
+  }
+
+  addModel(id: string, model: string) {
+    return this.request<ModelProvider>(`/model-providers/${id}/models`, { method: "POST", body: { model } });
+  }
+
+  removeModel(id: string, model: string) {
+    return this.request<ModelProvider>(`/model-providers/${id}/models/${encodeURIComponent(model)}`, {
+      method: "DELETE",
+    });
   }
 
   async streamRun(
