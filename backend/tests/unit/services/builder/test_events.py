@@ -65,3 +65,16 @@ def test_todos_become_plan_and_todo_tool_is_hidden(mapper: RunEventMapper) -> No
 
 def test_non_dict_updates_are_ignored(mapper: RunEventMapper) -> None:
     assert mapper.map((), {"PatchToolCallsMiddleware.before_agent": None}) == []
+
+
+def test_saved_document_becomes_a_document_event(mapper: RunEventMapper) -> None:
+    artifact = {"id": "42", "title": "Brief"}
+    saved = ToolMessage("Saved", name="write_document", tool_call_id="d1", artifact=artifact)
+    [event] = mapper.map(SUB_NAMESPACE, {"tools": {"messages": [saved]}})
+    assert (event.type, event.agent, event.document and event.document.title) == ("document", None, "Brief")
+
+
+def test_failed_document_write_stays_a_tool_result(mapper: RunEventMapper) -> None:
+    failed = ToolMessage("error: nope", name="write_document", tool_call_id="d2")
+    [event] = mapper.map((), {"tools": {"messages": [failed]}})
+    assert event.type == "tool_result"
