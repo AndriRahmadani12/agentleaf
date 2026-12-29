@@ -1164,6 +1164,27 @@ mark {
   cursor: pointer;
 }
 
+.history-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+}
+
+.history-item .doc-link-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.doc-link:disabled,
+.link-button:disabled {
+  color: var(--graphite);
+  cursor: default;
+}
+
 .doc-link-title {
   font-family: var(--serif);
   font-size: var(--t17);

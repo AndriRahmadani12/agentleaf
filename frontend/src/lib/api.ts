@@ -2,6 +2,8 @@ import type {
   AgentRead,
   AgentSpec,
   AgentSummary,
+  ConversationRead,
+  ConversationSummary,
   DocumentRead,
   DocumentSummary,
   Layout,
@@ -43,6 +45,18 @@ class ApiClient {
 
   deleteAgent(id: string) {
     return this.request<void>(`/agents/${id}`, { method: "DELETE" });
+  }
+
+  listConversations(agentId: string) {
+    return this.request<ConversationSummary[]>(`/agents/${agentId}/conversations`);
+  }
+
+  getConversation(id: string) {
+    return this.request<ConversationRead>(`/conversations/${id}`);
+  }
+
+  deleteConversation(id: string) {
+    return this.request<void>(`/conversations/${id}`, { method: "DELETE" });
   }
 
   listDocuments(agentId: string) {

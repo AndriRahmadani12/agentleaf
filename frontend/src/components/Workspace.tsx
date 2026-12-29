@@ -3,7 +3,7 @@
 import { ReactFlowProvider, type Edge } from "@xyflow/react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { FlowCanvas } from "@/components/canvas/FlowCanvas";
 import { Inspector } from "@/components/panels/Inspector";
@@ -54,14 +54,20 @@ export function Workspace({ id }: { id: string }) {
 
 function WorkspaceInner({ id }: { id: string }) {
   const router = useRouter();
-  const running = useSearchParams().get("mode") === "run";
+  const search = useSearchParams();
+  const running = search.get("mode") === "run";
   const draft = useAgentDraft(id);
-  const run = useAgentRun(id);
+  const run = useAgentRun(id, search.get("conversation"));
+  const runHref = `/agents/${id}?mode=run${run.savedId ? `&conversation=${run.savedId}` : ""}`;
   const { spec, layout, catalog, setSpec, setLayout } = draft;
   const [selectedId, setSelectedId] = useState<string>(MAIN_ID);
   const [tab, setTab] = useState<Tab>("edit");
   const [newTools, setNewTools] = useState<string[]>([]);
   const [measured, setMeasured] = useState<Record<string, Measured>>({});
+
+  useEffect(() => {
+    if (running) window.history.replaceState(null, "", runHref);
+  }, [running, runHref]);
 
   const active = useMemo(() => activityFrom(run.latest, run.running), [run.latest, run.running]);
   const tokens = useMemo(() => (running ? tokensByAgent(run.latest) : {}), [running, run.latest]);
@@ -213,7 +219,7 @@ function WorkspaceInner({ id }: { id: string }) {
           <Link href={`/agents/${id}`} aria-current={running ? undefined : "page"}>
             Edit
           </Link>
-          <Link href={`/agents/${id}?mode=run`} aria-current={running ? "page" : undefined}>
+          <Link href={runHref} aria-current={running ? "page" : undefined}>
             Run
           </Link>
         </nav>

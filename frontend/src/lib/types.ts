@@ -161,3 +161,14 @@ export interface RunEvent {
   usage?: TokenUsage;
   at: string;
 }
+
+export interface ConversationSummary {
+  id: string;
+  agent_id: string;
+  title: string;
+  updated_at: string;
+}
+
+export interface ConversationRead extends ConversationSummary {
+  turns: { message: string; events: RunEvent[]; created_at: string }[];
+}
